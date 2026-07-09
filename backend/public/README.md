@@ -1,0 +1,1 @@
+For public static files to be served with express.static();
