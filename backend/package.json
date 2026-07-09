@@ -1,0 +1,23 @@
+{
+  "name": "crowdsurf-backend",
+  "version": "1.0.0",
+  "description": "ExpressJS Backend for CrowdSurf (CMPT372 - Group 15)",
+  "license": "UNLICENSED",
+  "author": "SFU CMPT372 2026-2 Group 15",
+  "type": "module",
+  "main": "server.ts",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "devDependencies": {
+    "@types/dotenv": "^6.1.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.1.1",
+    "tsx": "^4.23.0",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1"
+  }
+}
