@@ -1,6 +1,8 @@
 import express from "express";
+import users from "./api/users.js";
 
 const router = express.Router();
 
-// import api_users from "./api/users.ts"
-// router.use("/users", api_users);
+router.use("/users", users);
+
+export default router;
