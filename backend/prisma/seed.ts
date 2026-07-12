@@ -16,7 +16,7 @@ async function main() {
         },
     });
 
-    await db.user.upsert({
+    const coachella = await db.user.upsert({
         where: { username: "coachella" },
         update: {},
         create: {
@@ -29,6 +29,23 @@ async function main() {
     });
 
     console.log("Seeded users");
+
+    await db.event.upsert({
+        where: { inviteCode: "COACHELLA2027" },
+        update: {},
+        create: {
+            creatorId: coachella.id,
+            title: "Coachella 2027",
+            description: "Annual music and arts festival",
+            startTime: new Date("2027-04-09T18:00:00Z"),
+            endTime: new Date("2027-04-11T23:00:00Z"),
+            privacyLevel: "public",
+            joinMethods: ["code"],
+            inviteCode: "COACHELLA2027",
+        },
+    });
+
+    console.log("Seeded events");
 }
 
 main()
