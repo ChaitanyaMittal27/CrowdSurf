@@ -12,6 +12,32 @@ datasource db {
   provider = "postgresql"
 }
 
+// -------------------------------------------------------------------------
+// SYSTEM SPACE (Staff, Developers, Management)
+// -------------------------------------------------------------------------
+
+// "SuperAdmin" dev/staff account that uses hidden admin panel
+// This entity is not fully wired
+model SystemStaff {
+  id             String @id @default(uuid()) @db.Uuid
+  corporateEmail String @unique @map("corporate_email") @db.VarChar(255)
+  passwordHash   String @map("password_hash") @db.VarChar(255)
+
+  // Definitive values: only 'system_developer' at the moment
+  systemRole String @default("system_developer") @map("system_role") @db.VarChar(30)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("system_staff")
+}
+
+// -------------------------------------------------------------------------
+// APP SPACE (Standard Platform Entities)
+// -------------------------------------------------------------------------
+
+// Standard user account, event organizers are also regular Users, no dedicated 
+// organizer accounts
+// This entity has been fully wired
 model User {
   id       String @id @default(uuid()) @db.Uuid
   username String @unique @db.VarChar(50)
@@ -29,5 +55,113 @@ model User {
   isVerifiedOrganization Boolean  @default(false) @map("is_verified_organization")
   createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz
 
+  events           Event[]
+  eventMemberships EventMember[]
+  joinRequests     EventJoinRequest[]
+  verifiedTickets  EventTicketVerified[]
+
   @@map("users")
 }
+
+// This entity is not fully wired
+model Event {
+  id        String  @id @default(uuid()) @db.Uuid
+  creatorId String? @map("creator_id") @db.Uuid
+  creator   User?   @relation(fields: [creatorId], references: [id], onDelete: SetNull)
+
+  title       String  @db.VarChar(100)
+  description String?
+
+  startTime DateTime @map("start_time") @db.Timestamptz
+  endTime   DateTime @map("end_time") @db.Timestamptz
+
+  // Global visibility/access setting
+  // public: anyone can view and join without a specific join method
+  // private: cannot view and must be approved via a join method
+  // view-only: can view but must be approved via a join method
+  privacyLevel String @default("private") @map("privacy_level") @db.VarChar(20)
+
+  // Active entry requirements (only evaluated by app code when
+  // privacyLevel = 'private' or 'view-only'). Can contain any combination of:
+  // 'code', 'approval', 'ticket'
+  joinMethods String[] @default(["code"]) @map("join_methods") @db.VarChar(20)
+
+  // Optional fields populated depending on the elements inside joinMethods
+  inviteCode        String? @unique @map("invite_code") @db.VarChar(20)
+  ticketingProvider String? @map("ticketing_provider") @db.VarChar(50)
+  externalEventId   String? @map("external_event_id") @db.VarChar(100)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  members         EventMember[]
+  joinRequests    EventJoinRequest[]
+  verifiedTickets EventTicketVerified[]
+
+  @@map("events")
+}
+
+model EventMember {
+  eventId String @map("event_id") @db.Uuid
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  userId String @map("user_id") @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // event_leader: the sole User who has created the event
+  // event_moderator: Users whom the event_leader can promote with privileges
+  // event_participant: Users who are regular participants of the event without special privilege
+  eventRole String @default("event_participant") @map("event_role") @db.VarChar(30)
+
+  joinedAt DateTime @default(now()) @map("joined_at") @db.Timestamptz
+
+  @@id([eventId, userId])
+  @@map("event_members")
+}
+
+// Specifically for the 'approval' join method in Event
+// in which Users are manually approved to join by event_moderator or event_leader
+model EventJoinRequest {
+  id String @id @default(uuid()) @db.Uuid
+
+  eventId String @map("event_id") @db.Uuid
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  userId String @map("user_id") @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // pending: request is awaiting approval from event_moderator or event_leader
+  // approved: request to join event has been approved
+  // NOTE: If a request is denied, backend API should delete the row instead of setting 'denied'
+  status String @default("pending") @map("status") @db.VarChar(20)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  // Prevents a user from spamming requests to the same event
+  @@unique([eventId, userId])
+  @@map("event_join_requests")
+}
+
+// Specifically for the 'ticket' join method in Event
+// Useless right now since we don't have third-party OAuth
+model EventTicketVerified {
+  id String @id @default(uuid()) @db.Uuid
+
+  eventId String @map("event_id") @db.Uuid
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  userId String @map("user_id") @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Receipt identifier from Ticketmaster, Eventbrite, etc.
+  externalOrderId String @map("external_order_id") @db.VarChar(100)
+
+  // 'valid', 'refunded'
+  externalTicketStatus String @map("external_ticket_status") @db.VarChar(50)
+
+  verifiedAt DateTime @default(now()) @map("verified_at") @db.Timestamptz
+
+  // CRITICAL: Prevents multiple accounts from sharing one ticket string
+  @@unique([eventId, userId])
+  @@map("event_tickets_verified")
+}
+
