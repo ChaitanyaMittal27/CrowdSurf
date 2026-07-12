@@ -1,0 +1,116 @@
+/**
+ * For handling photo upload by event attendees, and serving photos for viewing.
+ */
+import express, { type Response, type Request } from "express";
+import { Prisma } from "../../app/generated/prisma/client.js";
+import { db } from "../../services/db.js";
+import path from "node:path";
+import multer, { diskStorage } from "multer";
+import { url } from "node:inspector";
+import type { PhotoCreateManyAndReturnArgs, PhotoCreateManyInput } from "../../app/generated/prisma/models.js";
+
+const router = express.Router();
+
+// https://expressjs.com/en/resources/middleware/multer
+const allowedMIME = [
+    "image/jpeg",
+    "image/png",
+    "image/avif",
+    "image/webp"
+]
+const multerOpts: multer.Options = {
+    storage: diskStorage({ destination: "uploads/" }),
+    limits: {
+        fileSize: 10 * 1000 * 1000, //10 MB in bytes
+        fields: 0, //num of text fields
+        files: 20, //max num of files
+        fieldNestingDepth: 1,
+    },
+    fileFilter(req, file, callback) {
+        if (allowedMIME.includes(file.mimetype)) {
+            callback(null, true); //accept the file
+        } else {
+            callback(null, false); //reject the file
+        }
+    },
+}
+const upload = multer(multerOpts).array("photos", 20);
+
+const publicPhotoSelect = {
+    id: true,
+    url: true,
+    coordAggX: true,
+    coordAggY: true,
+    createdAt: true,
+    ticketNum: false,
+    eventId: true,
+} satisfies Prisma.PhotoSelect
+
+//use ?eventId=<id> to filter by event
+router.get("/", async (req: Request, res: Response) => {
+    let query: Prisma.PhotoFindManyArgs = {
+        select: publicPhotoSelect,
+        orderBy: { createdAt: "asc" },
+    }
+
+    const eventId = String(req.query.eventId || "");
+    if (eventId) query = { ...query, where: { eventId: eventId } }
+
+    const photos = await db.photo.findMany(query);
+    res.json(photos);
+});
+
+router.get("/:id", async (req: Request, res: Response) => {
+    const photoId = String(req.params.id);
+
+    const photo = await db.photo.findUnique({
+        where: { id: photoId },
+        select: {
+            id: true,
+            url: true
+        },
+    });
+
+    if (!photo) {
+        res.status(404).json({ error: "Photo not found" });
+        return;
+    }
+
+    try {
+        res.sendFile(path.join(process.cwd() + `/uploads/${photo.url}`));
+    } catch (err) {
+        res.status(500).json({ error: "Failed to read photo file" });
+        throw err;
+    }
+});
+
+router.post("/:eventId", upload, async (req: Request, res: Response) => {
+    const eventId = String(req.params.eventId || "");
+    if (!eventId) { return res.status(403).json({ error: "No event ID provided" }) }
+
+    //Later this should probably be stored in the session
+    const ticketNum = String(req.query.ticketNum || "");
+    if (!ticketNum) { return res.status(403).json({ error: "No ticket number provided" }) }
+
+    const files = req.files as Express.Multer.File[];
+    if (!files || files.length === 0) {
+        return res.status(400).json({ error: "No photos uploaded." });
+    }
+
+    const dbQueue: PhotoCreateManyInput[] = new Array<PhotoCreateManyInput>();
+    files.forEach((file) => {
+        const data: PhotoCreateManyInput = {
+            url: file.filename,
+            eventId: eventId,
+            ticketNum: parseInt(ticketNum)
+        };
+        dbQueue.push(data);
+    })
+    const uploads = (await db.photo.createManyAndReturn({
+        data: dbQueue,
+        select: publicPhotoSelect
+    }))
+    res.json(uploads);
+})
+
+export default router
