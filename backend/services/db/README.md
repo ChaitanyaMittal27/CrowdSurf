@@ -1,3 +1,5 @@
-Let's make a separate db handler for each entity that needs CRUD?
+We DON'T need to write manual query files in services/db/ anymore.
 
-Then export these in the main db.ts file in services so that db entities can be accessed in routes like this for ex: db.users.findAll();
+Just use db.<entity>.findMany(), etc. in routes.
+
+See backend/README.md for the workflow
