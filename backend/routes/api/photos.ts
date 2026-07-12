@@ -77,7 +77,7 @@ router.get("/:id", async (req: Request, res: Response) => {
     }
 
     try {
-        res.sendFile(path.join(process.cwd() + `/uploads/${url}`));
+        res.sendFile(path.join(process.cwd() + `/uploads/${photo.url}`));
     } catch (err) {
         res.status(500).json({ error: "Failed to read photo file" });
         throw err;
@@ -106,10 +106,10 @@ router.post("/:eventId", upload, async (req: Request, res: Response) => {
         };
         dbQueue.push(data);
     })
-    const uploads = db.photo.createManyAndReturn({
+    const uploads = (await db.photo.createManyAndReturn({
         data: dbQueue,
         select: publicPhotoSelect
-    })
+    }))
     res.json(uploads);
 })
 

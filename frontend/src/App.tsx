@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Uploader from './components/Uploader'
 
 interface User {
   id: string
@@ -33,6 +34,7 @@ function App() {
           </li>
         ))}
       </ul>
+      <Uploader />
     </div>
   )
 }
