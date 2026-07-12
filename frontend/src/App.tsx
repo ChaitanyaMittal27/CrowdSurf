@@ -12,14 +12,29 @@ interface User {
   createdAt: string
 }
 
+interface Event {
+  id: string
+  title: string
+  description: string | null
+  startTime: string
+  endTime: string
+  privacyLevel: string
+}
+
 function App() {
   const [users, setUsers] = useState<User[]>([])
+  const [events, setEvents] = useState<Event[]>([])
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     fetch(`${import.meta.env.VITE_API_URL}/api/users`)
       .then((res) => res.json())
       .then(setUsers)
+      .catch((err) => setError(String(err)))
+
+    fetch(`${import.meta.env.VITE_API_URL}/api/events`)
+      .then((res) => res.json())
+      .then(setEvents)
       .catch((err) => setError(String(err)))
   }, [])
 
@@ -35,6 +50,15 @@ function App() {
         ))}
       </ul>
       <Uploader />
+
+      <h1>Events</h1>
+      <ul>
+        {events.map((event) => (
+          <li key={event.id}>
+            {event.title} ({event.privacyLevel}) - {new Date(event.startTime).toLocaleDateString()}
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

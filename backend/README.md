@@ -31,7 +31,12 @@ Create `routes/api/<entity>.ts`. Simply mport the shared client from `services/d
 
 Use a `Prisma.<Model>Select` object (see `publicUserSelect` in `routes/api/users.ts`) when you need to exclude sensitive columns (e.g. `passwordHash`) from API responses.
 
-## On Environment variables
+## Troubleshooting & Notes
+
+- IDE shows type errors for a model that should exist: the generated client is stale, run `docker compose run --rm backend npx prisma generate`.
+- Full rebuild needed (`docker compose up -d --build`): only when `package.json`/`Dockerfile` changed. Schema/code edits don't need it (bind mount + watch mode picks them up live).
+
+## Environment Variables
 
 - Inside Docker: `DATABASE_URL` is set directly in `docker-compose.yml`'s `backend` service, pointing at the `db` service by name (`...@db:5432/...`). This always takes priority over anything in `.env`.
 - On your host (like running `npx prisma studio` outside Docker): `backend/.env`'s `DATABASE_URL` is used instead, pointing at `localhost:5432` via the `db` container's published port
