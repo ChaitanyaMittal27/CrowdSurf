@@ -1,6 +1,33 @@
 import type { ErrorResponse } from '../types/auth'
 
-const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
+const API_BASE_URL = getApiBaseUrl()
+
+function isLocalHost(hostname: string) {
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1'
+}
+
+function isLocalApiUrl(value: string) {
+  try {
+    return isLocalHost(new URL(value).hostname)
+  } catch {
+    return false
+  }
+}
+
+function getApiBaseUrl() {
+  const configuredUrl = import.meta.env.VITE_API_URL
+
+  if (typeof window === 'undefined') {
+    return configuredUrl ?? 'http://localhost:3000'
+  }
+
+  const currentHost = window.location.hostname
+  if (configuredUrl && (!isLocalApiUrl(configuredUrl) || isLocalHost(currentHost))) {
+    return configuredUrl
+  }
+
+  return `${window.location.protocol}//${currentHost}:3000`
+}
 
 function readErrorMessage(data: unknown) {
   if (typeof data !== 'object' || data === null || !('error' in data)) {
