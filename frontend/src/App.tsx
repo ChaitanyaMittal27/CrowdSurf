@@ -1,66 +1,145 @@
 import { useEffect, useState } from 'react'
-import Uploader from './components/Uploader'
+import './App.css'
+import AuthPage from './components/AuthPage'
+import HomePage from './components/HomePage'
+import { requestJson } from './lib/api'
+import {
+  AUTH_STORAGE_KEY,
+  type AuthResponse,
+  type LoginFormValues,
+  type Mode,
+  type RegisterFormValues,
+} from './types/auth'
 
-interface User {
-  id: string
-  username: string
-  email: string
-  firstName: string | null
-  lastName: string | null
-  displayName: string | null
-  isVerifiedOrganization: boolean
-  createdAt: string
-}
+function readStoredSession(): AuthResponse | null {
+  const rawSession = window.localStorage.getItem(AUTH_STORAGE_KEY)
+  if (!rawSession) {
+    return null
+  }
 
-interface Event {
-  id: string
-  title: string
-  description: string | null
-  startTime: string
-  endTime: string
-  privacyLevel: string
+  try {
+    const parsed = JSON.parse(rawSession) as Partial<AuthResponse>
+    if (
+      parsed &&
+      typeof parsed.token === 'string' &&
+      parsed.user &&
+      typeof parsed.user.id === 'string'
+    ) {
+      return parsed as AuthResponse
+    }
+  } catch {
+    window.localStorage.removeItem(AUTH_STORAGE_KEY)
+  }
+
+  return null
 }
 
 function App() {
-  const [users, setUsers] = useState<User[]>([])
-  const [events, setEvents] = useState<Event[]>([])
+  const [mode, setMode] = useState<Mode>('login')
+  const [session, setSession] = useState<AuthResponse | null>(() => readStoredSession())
+  const [pathname, setPathname] = useState(window.location.pathname || '/auth')
   const [error, setError] = useState<string | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
-    fetch(`${import.meta.env.VITE_API_URL}/api/users`)
-      .then((res) => res.json())
-      .then(setUsers)
-      .catch((err) => setError(String(err)))
+    function handlePopState() {
+      setPathname(window.location.pathname || '/auth')
+    }
 
-    fetch(`${import.meta.env.VITE_API_URL}/api/events`)
-      .then((res) => res.json())
-      .then(setEvents)
-      .catch((err) => setError(String(err)))
+    window.addEventListener('popstate', handlePopState)
+    return () => {
+      window.removeEventListener('popstate', handlePopState)
+    }
   }, [])
 
-  return (
-    <div>
-      <h1>Users</h1>
-      {error && <p>Error: {error}</p>}
-      <ul>
-        {users.map((user) => (
-          <li key={user.id}>
-            {user.displayName ?? `${user.firstName} ${user.lastName}`} (@{user.username})
-          </li>
-        ))}
-      </ul>
-      <Uploader />
+  function navigate(nextPath: string) {
+    if (window.location.pathname === nextPath) {
+      return
+    }
 
-      <h1>Events</h1>
-      <ul>
-        {events.map((event) => (
-          <li key={event.id}>
-            {event.title} ({event.privacyLevel}) - {new Date(event.startTime).toLocaleDateString()}
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
+    window.history.replaceState({}, '', nextPath)
+    setPathname(nextPath)
+  }
+
+  useEffect(() => {
+    if (session && pathname !== '/') {
+      navigate('/')
+      return
+    }
+
+    if (!session && pathname !== '/auth') {
+      navigate('/auth')
+    }
+  }, [pathname, session])
+
+  function saveSession(nextSession: AuthResponse) {
+    window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(nextSession))
+    setSession(nextSession)
+    setError(null)
+  }
+
+  async function handleLogin(values: LoginFormValues) {
+    setIsSubmitting(true)
+    setError(null)
+
+    try {
+      const nextSession = await requestJson<AuthResponse>('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify(values),
+      })
+
+      saveSession(nextSession)
+      navigate('/')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to log in.')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  async function handleRegister(values: RegisterFormValues) {
+    setIsSubmitting(true)
+    setError(null)
+
+    try {
+      const nextSession = await requestJson<AuthResponse>('/api/auth/register', {
+        method: 'POST',
+        body: JSON.stringify(values),
+      })
+
+      saveSession(nextSession)
+      navigate('/')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to register.')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  function handleLogout() {
+    window.localStorage.removeItem(AUTH_STORAGE_KEY)
+    setSession(null)
+    setMode('login')
+    navigate('/auth')
+  }
+
+  if (!session) {
+    return (
+      <AuthPage
+        mode={mode}
+        error={error}
+        isSubmitting={isSubmitting}
+        onModeChange={(nextMode) => {
+          setMode(nextMode)
+          setError(null)
+        }}
+        onLogin={handleLogin}
+        onRegister={handleRegister}
+      />
+    )
+  }
+
+  return <HomePage session={session} onLogout={handleLogout} />
 }
 
 export default App
