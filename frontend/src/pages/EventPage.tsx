@@ -27,19 +27,19 @@ function EventPage() {
   }, [eventId])
 
   return (
-    <div>
-      <Link to="/">&larr; Back</Link>
-      {error && <p>Error: {error}</p>}
+    <div className="page-shell">
+      <Link to="/dashboard" className="back-link">&larr; Back</Link>
+      {error && <p className="form-message form-message-error">Error: {error}</p>}
       {event && (
-        <>
-          <h1>{event.title}</h1>
-          <p>{event.description}</p>
-          <p>
+        <article className="panel event-detail">
+          <h1 className="page-title">{event.title}</h1>
+          {event.description && <p className="subtitle">{event.description}</p>}
+          <p className="muted">
             {new Date(event.startTime).toLocaleString()} - {new Date(event.endTime).toLocaleString()}
           </p>
-          <p>Privacy: {event.privacyLevel}</p>
+          <p className="muted">Privacy: {event.privacyLevel}</p>
           <Uploader eventId={event.id} />
-        </>
+        </article>
       )}
     </div>
   )

@@ -1,40 +1,55 @@
 import { useState, type FormEvent } from 'react'
+import { useNavigate, useSearchParams } from 'react-router'
+import { useAuth } from '../context/AuthContext'
 import {
   emptyLoginForm,
   emptyRegisterForm,
-  type LoginFormValues,
   type Mode,
   type RegisterFormValues,
 } from '../types/auth'
 
-type AuthPageProps = {
-  mode: Mode
-  error: string | null
-  isSubmitting: boolean
-  onModeChange: (mode: Mode) => void
-  onLogin: (values: LoginFormValues) => Promise<void>
-  onRegister: (values: RegisterFormValues) => Promise<void>
-}
+function AuthPage() {
+  const { login, register } = useAuth()
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
 
-function AuthPage({
-  mode,
-  error,
-  isSubmitting,
-  onModeChange,
-  onLogin,
-  onRegister,
-}: AuthPageProps) {
+  const [mode, setMode] = useState<Mode>(searchParams.get('mode') === 'register' ? 'register' : 'login')
+  const [error, setError] = useState<string | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const [loginForm, setLoginForm] = useState(emptyLoginForm)
   const [registerForm, setRegisterForm] = useState(emptyRegisterForm)
 
+  function handleModeChange(nextMode: Mode) {
+    setMode(nextMode)
+    setError(null)
+  }
+
   async function handleLoginSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    await onLogin(loginForm)
+    setIsSubmitting(true)
+    setError(null)
+    try {
+      await login(loginForm)
+      navigate('/dashboard')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to log in.')
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   async function handleRegisterSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    await onRegister(registerForm)
+    setIsSubmitting(true)
+    setError(null)
+    try {
+      await register(registerForm)
+      navigate('/dashboard')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to register.')
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -42,20 +57,20 @@ function AuthPage({
       <section className="auth-card">
         <p className="eyebrow">CMPT 372 project</p>
         <h1 className="brand">CrowdSurf</h1>
-        
+
 
         <div className="auth-toggle" role="tablist" aria-label="Authentication forms">
           <button
             type="button"
             className={`button ${mode === 'login' ? 'button-primary' : 'button-secondary'}`}
-            onClick={() => onModeChange('login')}
+            onClick={() => handleModeChange('login')}
           >
             Login
           </button>
           <button
             type="button"
             className={`button ${mode === 'register' ? 'button-primary' : 'button-secondary'}`}
-            onClick={() => onModeChange('register')}
+            onClick={() => handleModeChange('register')}
           >
             Register
           </button>
