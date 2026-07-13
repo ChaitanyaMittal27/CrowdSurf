@@ -8,20 +8,22 @@ interface Photo {
 
 }
 
+interface UploaderProps {
+    eventId: string;
+}
 
-function Uploader() {
-    const PLACEHOLDER_EVENT_ID: string = crypto.randomUUID();
+function Uploader({ eventId }: UploaderProps) {
     const PLACEHOLDER_TICKET_NUM: number = Math.round(Math.random() * 1000);
     const [photos, setPhotos] = useState<Photo[]>([])
     const [error, setError] = useState<string | null>(null)
     const [files, setFiles] = useState<FileList>();
 
     useEffect(() => {
-        fetch(`${import.meta.env.VITE_API_URL}/api/photos`)
+        fetch(`${import.meta.env.VITE_API_URL}/api/photos?eventId=${eventId}`)
             .then((res) => res.json())
             .then(setPhotos)
             .catch((err) => setError(String(err)))
-    }, [])
+    }, [eventId])
 
     async function handleSubmit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
@@ -37,7 +39,7 @@ function Uploader() {
 
         try {
             const res = await fetch(
-                new URL(`/api/photos/${PLACEHOLDER_EVENT_ID}?ticketNum=${PLACEHOLDER_TICKET_NUM}`, import.meta.env.VITE_API_URL),
+                new URL(`/api/photos/${eventId}?ticketNum=${PLACEHOLDER_TICKET_NUM}`, import.meta.env.VITE_API_URL),
                 {
                     method: "POST",
                     body: data,
