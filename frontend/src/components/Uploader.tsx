@@ -58,11 +58,7 @@ function Uploader({ eventId }: UploaderProps) {
       <ul>
         {photos.map((photo) => (
           <li key={photo.id}>
-            <img
-              className="small-photo"
-              src={`${new URL(`/api/photos/${photo.id}`, import.meta.env.VITE_API_URL)}`}
-              alt=""
-            />
+            <img className="small-photo" src={apiUrl(`/api/photos/${photo.id}`)} alt="" />
           </li>
         ))}
       </ul>
