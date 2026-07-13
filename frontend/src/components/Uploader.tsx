@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 
 interface Photo {
     id: string;
@@ -25,7 +25,7 @@ function Uploader({ eventId }: UploaderProps) {
             .catch((err) => setError(String(err)))
     }, [eventId])
 
-    async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
+    async function handleSubmit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
         const data = new FormData();
 
