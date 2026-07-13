@@ -7,5 +7,10 @@ export default defineConfig({
   server: {
     host: true,
     port: 5173,
+    watch: {
+      // Docker on Windows doesn't reliably forward filesystem change events
+      // through the bind mount, so HMR silently misses edits without this.
+      usePolling: true,
+    },
   },
 })
