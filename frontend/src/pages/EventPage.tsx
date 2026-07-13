@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
+import Uploader from '../components/Uploader'
 
 interface Event {
   id: string
@@ -37,6 +38,7 @@ function EventPage() {
             {new Date(event.startTime).toLocaleString()} - {new Date(event.endTime).toLocaleString()}
           </p>
           <p>Privacy: {event.privacyLevel}</p>
+          <Uploader eventId={event.id} />
         </>
       )}
     </div>

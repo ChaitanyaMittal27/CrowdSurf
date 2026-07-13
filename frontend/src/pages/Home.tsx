@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import Uploader from '../components/Uploader'
 
 interface User {
   id: string
@@ -50,7 +49,6 @@ function Home() {
           </li>
         ))}
       </ul>
-      <Uploader />
 
       <h1>Events</h1>
       <ul>
