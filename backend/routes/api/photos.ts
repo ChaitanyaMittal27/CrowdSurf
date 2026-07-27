@@ -42,7 +42,7 @@ const publicPhotoSelect = {
     coordAggX: true,
     coordAggY: true,
     createdAt: true,
-    ticketNum: false,
+    ticketId: true,
     eventId: true,
 } satisfies Prisma.PhotoSelect
 
