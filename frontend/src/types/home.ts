@@ -11,6 +11,7 @@ export type UserSummary = {
 
 export type EventSummary = {
   id: string
+  creatorId: string | null
   title: string
   description: string | null
   startTime: string
