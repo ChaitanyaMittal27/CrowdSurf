@@ -66,7 +66,6 @@ async function main() {
     create: {
       url: seedPhotoFilename,
       eventId: coachellaEvent.id,
-      ticketNum: 1,
     },
   });
 

@@ -1,59 +1,61 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
-import { useAuth } from '../context/AuthContext'
-import { requestJson } from '../lib/api'
-import type { EventSummary } from '../types/home'
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { useAuth } from "../context/AuthContext";
+import { requestJson } from "../lib/api";
+import type { EventSummary } from "../types/home";
 
 function formatDateRange(event: EventSummary) {
-  const start = new Date(event.startTime)
-  const end = new Date(event.endTime)
+  const start = new Date(event.startTime);
+  const end = new Date(event.endTime);
 
-  return `${start.toLocaleDateString()} to ${end.toLocaleDateString()}`
+  return `${start.toLocaleDateString()} to ${end.toLocaleDateString()}`;
 }
 
 function Dashboard() {
-  const { session, logout } = useAuth()
-  const [events, setEvents] = useState<EventSummary[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { session, logout } = useAuth();
+  const [events, setEvents] = useState<EventSummary[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    let isCancelled = false
+    let isCancelled = false;
 
     async function loadEvents() {
-      setIsLoading(true)
-      setError(null)
+      setIsLoading(true);
+      setError(null);
 
       try {
-        const nextEvents = await requestJson<EventSummary[]>('/api/events')
+        const nextEvents = await requestJson<EventSummary[]>("/api/events");
 
         if (isCancelled) {
-          return
+          return;
         }
 
-        setEvents(nextEvents)
+        setEvents(nextEvents);
       } catch (err) {
         if (isCancelled) {
-          return
+          return;
         }
 
-        setError(err instanceof Error ? err.message : 'Unable to load the dashboard.')
+        setError(
+          err instanceof Error ? err.message : "Unable to load the dashboard.",
+        );
       } finally {
         if (!isCancelled) {
-          setIsLoading(false)
+          setIsLoading(false);
         }
       }
     }
 
-    void loadEvents()
+    void loadEvents();
 
     return () => {
-      isCancelled = true
-    }
-  }, [])
+      isCancelled = true;
+    };
+  }, []);
 
   if (!session) {
-    return null
+    return null;
   }
 
   return (
@@ -67,7 +69,11 @@ function Dashboard() {
           </p>
         </div>
 
-        <button type="button" className="button button-secondary" onClick={logout}>
+        <button
+          type="button"
+          className="button button-secondary"
+          onClick={logout}
+        >
           Logout
         </button>
       </header>
@@ -75,13 +81,28 @@ function Dashboard() {
       <div className="stack">
         <article className="panel summary-card">
           <h2>Account</h2>
-          <p>{session.user.isVerifiedOrganization ? 'Verified organization' : 'Standard user'}</p>
+          <p>
+            {session.user.isVerifiedOrganization
+              ? "Verified organization"
+              : "Standard user"}
+          </p>
         </article>
 
         {error && <p className="form-message form-message-error">{error}</p>}
 
         <article className="panel">
-          <h2>Upcoming events</h2>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
+          >
+            <h2>Upcoming events</h2>
+            <Link to="/events/new" className="button button-primary">
+              Create event
+            </Link>
+          </div>
           {isLoading ? (
             <p className="muted">Loading events...</p>
           ) : events.length === 0 ? (
@@ -89,13 +110,30 @@ function Dashboard() {
           ) : (
             <ul className="dashboard-list">
               {events.map((event) => (
-                <li key={event.id}>
-                  <Link to={`/events/${event.id}`}>
+                <li
+                  key={event.id}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.5rem",
+                  }}
+                >
+                  <Link to={`/events/${event.id}`} style={{ flex: 1 }}>
                     <strong>{event.title}</strong>
-                    <span>{event.description ?? 'No description provided.'}</span>
+                    <span>
+                      {event.description ?? "No description provided."}
+                    </span>
                     <span>{formatDateRange(event)}</span>
                     <span>Privacy: {event.privacyLevel}</span>
                   </Link>
+                  {event.creatorId === session.user.id && (
+                    <Link
+                      to={`/events/${event.id}/edit`}
+                      className="button button-primary"
+                    >
+                      Edit
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>
@@ -103,7 +141,7 @@ function Dashboard() {
         </article>
       </div>
     </div>
-  )
+  );
 }
 
-export default Dashboard
+export default Dashboard;

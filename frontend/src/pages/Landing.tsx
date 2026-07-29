@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link } from "react-router";
 
 function Landing() {
   return (
@@ -8,6 +8,9 @@ function Landing() {
         <h1 className="brand">Group 15: CrowdSurf</h1>
 
         <div className="landing-actions">
+          <Link to="/login-ticket" className="button button-primary">
+            Enter with Ticket
+          </Link>
           <Link to="/login" className="button button-primary">
             Login
           </Link>
@@ -17,7 +20,7 @@ function Landing() {
         </div>
       </section>
     </div>
-  )
+  );
 }
 
-export default Landing
+export default Landing;

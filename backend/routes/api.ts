@@ -2,7 +2,7 @@ import express from "express";
 import auth from "./api/auth.js";
 import users from "./api/users.js";
 import photos from "./api/photos.js";
-
+import tickets from "./api/tickets.js";
 import events from "./api/events.js";
 
 const router = express.Router();
@@ -14,6 +14,7 @@ router.get("/health", (_req, res) => {
 router.use("/auth", auth);
 router.use("/users", users);
 router.use("/photos", photos);
+router.use("/tickets", tickets);
 router.use("/events", events);
 
 export default router;
