@@ -109,6 +109,29 @@ router.post("/register", async (req, res) => {
     }
 });
 
+/**
+* @openapi
+*    /login:
+*        post:
+*            summary: logs in with identifier and password
+*            requestBody:
+*               content:
+*                   application/json:
+*                       schema:
+*                           properties:
+*                               identifier: 
+*                                   type: string
+*                               password:
+*                                   type: string
+*            responses:
+*               200:
+*                   description: "returns token and user object"
+*               400:
+*                   description: "missing id/password"
+*               401:
+*                   description: "invalid id/password"
+ */
+
 router.post("/login", async (req, res) => {
     const { identifier, password } = req.body ?? {};
 

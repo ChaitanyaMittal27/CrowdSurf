@@ -9,7 +9,7 @@ const opts = {
             description: "ExpressJS backend for CrowdSurf",
         },
     },
-    apis: ["./src/routes/**/*.ts"],
+    apis: ["./routes/**/*.ts"],
 };
 
 const spec = jsdoc(opts);
