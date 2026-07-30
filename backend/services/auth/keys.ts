@@ -1,6 +1,8 @@
 /**
  * For loading the key pair from the keys directory
  * for signing/verifying JWTs
+ * 
+ * Created by @aubinspitzer for branch aubin-jwt-auth
  */
 import "dotenv/config";
 import crypto from "node:crypto";

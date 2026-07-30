@@ -1,5 +1,7 @@
 /**
- * For manag
+ * For creating long-lived session/refresh tokens,
+ * and using a refresh token to issue a new JWT.
+ *
  * Created by @aubinspitzer on branch aubin-jwt-auth
  */
 import type { SessionWithToken } from "../../types/Session.type.js";

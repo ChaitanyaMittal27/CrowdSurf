@@ -1,7 +1,8 @@
 /**
  * For generating consistent JWT Payloads
  * with the necessary info.
- *
+ * 
+ * Created by @aubinspitzer for branch aubin-jwt-auth
  */
 
 import "dotenv/config";
@@ -40,18 +41,6 @@ export class Payload {
     this.iat = Date.now();
     this.exp = Date.now() + JWT_TTL * 1000;
   }
-
-  //For extracting just useful User info
-  //   user(): Omit<User, "passwordHash" | "firstName" | "lastName" | "createdAt"> {
-  //     return {
-  //       id: this.sub,
-  //       username: this.username,
-  //       displayName: this.displayName,
-  //       email: this.email,
-  //       role: this.role,
-  //       isVerifiedOrganization: this.isVerifiedOrganization,
-  //     };
-  //   }
 }
 
 const helpers = {

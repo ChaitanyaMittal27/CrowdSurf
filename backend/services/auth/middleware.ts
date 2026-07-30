@@ -1,3 +1,8 @@
+/**
+ * Express Middleware to populate req.user with JWT, and a route auth guard.
+ * 
+ * Created by @aubinspitzer on branch aubin-jwt-auth
+ */
 import type { NextFunction, Request, Response } from "express";
 import authCookies from "./cookies.js";
 import jwt from "./jwt.js";

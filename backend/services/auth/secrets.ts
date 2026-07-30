@@ -1,6 +1,8 @@
 /**
  * Helper functions for generating Refresh tokens
  * to use with JWT Auth
+ * 
+ * Created by @aubinspitzer for branch aubin-jwt-auth
  */
 
 // Referencing: https://lucia-auth.com/sessions/basic (this site was taken down this week :(( )
