@@ -5,6 +5,8 @@ import photos from "./api/photos.js";
 import tickets from "./api/tickets.js";
 import events from "./api/events.js";
 
+const ROOT_DOMAIN = process.env.ROOT_DOMAIN || "localhost";
+
 const router = express.Router();
 
 /**
@@ -17,7 +19,7 @@ const router = express.Router();
 *                   description: "returns { status: 'ok' }"
  */
 router.get("/health", (_req, res) => {
-    res.json({ status: "ok" });
+  res.json({ status: "ok" });
 });
 
 router.use("/auth", auth);

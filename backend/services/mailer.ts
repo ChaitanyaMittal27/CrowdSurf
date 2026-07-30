@@ -6,6 +6,8 @@
  * - Password Reset
  * - 2FA / Email verification
  * - Notifications of new photo uploads
+ * 
+ * Created by @aubinspitzer for aubin-mailer branch but he accidentally pushed to main instead >:|
  */
 
 import "dotenv/config";

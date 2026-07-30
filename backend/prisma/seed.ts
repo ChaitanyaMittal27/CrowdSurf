@@ -16,6 +16,7 @@ async function main() {
       passwordHash,
       firstName: "John",
       lastName: "Doe",
+      role: "USER",
     },
   });
 
@@ -28,6 +29,7 @@ async function main() {
       passwordHash,
       displayName: "Coachella Festival",
       isVerifiedOrganization: true,
+      role: "ORGANIZER",
     },
   });
   console.log("Seeded users");

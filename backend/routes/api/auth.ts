@@ -1,10 +1,17 @@
 import express, { type Request, type Response } from "express";
 import bcrypt from "bcryptjs";
-import { Prisma } from "../../app/generated/prisma/client.js";
+import { Prisma, type User } from "../../app/generated/prisma/client.js";
 import { db } from "../../services/db.js";
 import type { APIResponse } from "../../types/APIResponse.type.js";
+import authCookies from "../../services/auth/cookies.js";
+import jwt from "../../services/auth/jwt.js";
+import sessions from "../../services/auth/sessions.js";
+import me from "./auth/me.js";
+import refresh from "./auth/refresh.js";
 
 const router = express.Router();
+
+router.use(me, refresh);
 
 const authUserSelect = {
   id: true,
@@ -16,6 +23,7 @@ const authUserSelect = {
   displayName: true,
   isVerifiedOrganization: true,
   createdAt: true,
+  role: true,
 } satisfies Prisma.UserSelect;
 
 type AuthUserRecord = Prisma.UserGetPayload<{ select: typeof authUserSelect }>;
@@ -114,6 +122,12 @@ router.post("/register", async (req, res) => {
       select: authUserSelect,
     });
 
+    const accessToken = jwt.issue(user);
+    authCookies.setJWT(res, accessToken);
+
+    const refreshToken = await sessions.create(user);
+    authCookies.setRefresh(res, refreshToken);
+
     res.status(201).json(toAuthResponse(user));
   } catch (err) {
     if (
@@ -163,7 +177,7 @@ router.post("/login", async (req: Request, res: Response<APIResponse>) => {
     return;
   }
 
-  const user = await db.user.findFirst({
+  const user: User | null = await db.user.findFirst({
     where: {
       OR: [
         { email: cleanedIdentifier.toLowerCase() },
@@ -186,6 +200,12 @@ router.post("/login", async (req: Request, res: Response<APIResponse>) => {
     res.status(401).json({ error: "Invalid username, email, or password" });
     return;
   }
+
+  const accessToken = jwt.issue(user);
+  authCookies.setJWT(res, accessToken);
+
+  const refreshToken = await sessions.create(user);
+  authCookies.setRefresh(res, refreshToken);
 
   res.json({ data: toAuthResponse(user) });
 });
