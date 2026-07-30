@@ -7,7 +7,7 @@ const router = express.Router();
 router.use(cookieParser());
 
 /**
- * This is an example route to demonstrate JWT authentication and authorization.
+ * This is an example route to demonstrate manual JWT authentication and authorization.
  */
 router.get("/me", (req: Request, res: Response) => {
   //Check that the JWT cookie exists

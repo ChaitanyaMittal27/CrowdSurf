@@ -13,6 +13,7 @@ import dotenv from "dotenv";
 import cors from "cors";
 import { db } from "./services/db.js";
 import apiRouter from "./routes/api.js";
+import { withJWT } from "./services/auth/middleware.js";
 
 dotenv.config();
 const app = express();
@@ -36,6 +37,7 @@ if (isDev) {
 }
 
 app.use(express.json());
+app.use(withJWT); //Makes the JWT payload (if exists) available as req.user in any route.
 app.use("/api", apiRouter);
 app.use("/api", (_req, res) => {
   res.status(404).json({ error: "Route not found" });
