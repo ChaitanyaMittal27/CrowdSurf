@@ -24,10 +24,20 @@ router.get("/:id", async (req, res) => {
 });
 
 router.get("/", async (req, res) => {
-  const { eventId } = req.query;
+  const { eventId, userId } = req.query;
+
+  if (userId && typeof userId === "string") {
+    const tickets = await db.ticket.findMany({
+      where: { userId },
+      select: ticketSelect,
+      orderBy: { createdAt: "asc" },
+    });
+    res.json(tickets);
+    return;
+  }
 
   if (!eventId || typeof eventId !== "string") {
-    res.status(400).json({ error: "eventId query parameter is required" });
+    res.status(400).json({ error: "eventId or userId query parameter is required" });
     return;
   }
 
@@ -67,6 +77,38 @@ router.post("/", async (req, res) => {
     }
     throw err;
   }
+});
+
+router.patch("/:id", async (req, res) => {
+  const { userId } = req.body ?? {};
+
+  if (!userId || typeof userId !== "string") {
+    res.status(400).json({ error: "userId is required" });
+    return;
+  }
+
+  const ticket = await db.ticket.findUnique({
+    where: { id: req.params.id },
+    select: ticketSelect,
+  });
+
+  if (!ticket) {
+    res.status(404).json({ error: "Ticket not found" });
+    return;
+  }
+
+  if (ticket.userId !== null) {
+    res.status(409).json({ error: "Ticket is already assigned to another account" });
+    return;
+  }
+
+  const updated = await db.ticket.update({
+    where: { id: req.params.id },
+    data: { userId },
+    select: ticketSelect,
+  });
+
+  res.json(updated);
 });
 
 router.delete("/:id", async (req, res) => {
