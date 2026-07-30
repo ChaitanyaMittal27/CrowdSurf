@@ -19,12 +19,12 @@ export const SESSION_TTL = process.env.SESSION_TTL
  * when issuing a new JWT.
  *
  * @param userID id of user being authenticated
- * @returns a Session Token (refresh token) and other details about the session
+ * @returns a Session Token (refresh token) string
  */
-async function createSession(userID: string): Promise<SessionWithToken> {
+async function createSession(user: Pick<User, "id">): Promise<string> {
   const now = new Date();
 
-  const id: string = generateSecureRandomString();
+  const id: string = crypto.randomUUID();
   const secret: string = generateSecureRandomString();
 
   // stored server-side for verification later
@@ -35,7 +35,7 @@ async function createSession(userID: string): Promise<SessionWithToken> {
 
   const session: SessionWithToken = {
     id: id,
-    userID: userID,
+    userID: user.id,
     secretHash: secretHash,
     token: token,
     createdAt: now,
@@ -51,7 +51,7 @@ async function createSession(userID: string): Promise<SessionWithToken> {
     },
   });
 
-  return session;
+  return session.token;
 }
 
 /**
