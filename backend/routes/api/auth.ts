@@ -6,10 +6,11 @@ import authCookies from "../../services/auth/cookies.js";
 import jwt from "../../services/auth/jwt.js";
 import sessions from "../../services/auth/sessions.js";
 import me from "./auth/me.js";
+import refresh from "./auth/refresh.js";
 
 const router = express.Router();
 
-router.use(me);
+router.use(me, refresh);
 
 const authUserSelect = {
   id: true,

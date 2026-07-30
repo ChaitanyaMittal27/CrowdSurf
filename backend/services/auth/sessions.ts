@@ -76,7 +76,10 @@ async function refreshJWT(refreshToken: string): Promise<string> {
   });
 
   //validate secret provided by the client
-  if ((await hashSecret(secret)) !== session.secretHash) {
+  const hash1 = Buffer.from(session.secretHash);
+  const hash2 = Buffer.from(await hashSecret(secret));
+
+  if (!hash1.equals(hash2)) {
     throw new Error("Refresh secret invalid.");
   }
 

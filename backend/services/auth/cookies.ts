@@ -33,23 +33,26 @@ const helpers = {
    * Returns the JWT string from Request Cookie
    *
    * @param req Express Request Object
-   * @returns JWT string
+   * @returns JWT string ex. <header>.<payload>.<signature>
    */
   getJWT: (req: Request): string | undefined => {
     const token = req.cookies[`${JWT_COOKIE_PREFIX}`];
     if (token) return token;
   },
-  getRefresh: (req: Request): { id: string; secret: string } | null => {
-    const token = req.cookies[`${REFRESH_COOKIE_PREFIX}`];
-    if (!token) return null;
+  /**
+   * Returns the Refresh Token string from Request Cookie
+   *
+   * @param req Express Request Object
+   * @returns Refresh Token string ex. <id>.<secret>
+   */
+  getRefresh: (req: Request): string | undefined => {
+    const token: string = req.cookies[`${REFRESH_COOKIE_PREFIX}`];
+    if (!token) return undefined;
 
     const [id, secret] = token.split(".");
-    if (!id || !secret) return null;
+    if (!id || !secret) return undefined;
 
-    return {
-      id: id,
-      secret: secret,
-    };
+    return token;
   },
 };
 
