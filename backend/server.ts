@@ -14,6 +14,7 @@ import cors from "cors";
 import { db } from "./services/db.js";
 import apiRouter from "./routes/api.js";
 import { withJWT } from "./services/auth/middleware.js";
+import cookieParser from "cookie-parser";
 
 dotenv.config();
 const app = express();
@@ -36,6 +37,7 @@ if (isDev) {
   );
 }
 
+app.use(cookieParser());
 app.use(express.json());
 app.use(withJWT); //Makes the JWT payload (if exists) available as req.user in any route.
 app.use("/api", apiRouter);

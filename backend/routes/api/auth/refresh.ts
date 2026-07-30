@@ -1,11 +1,7 @@
 import express, { type Request, type Response } from "express";
-import cookieParser from "cookie-parser";
 import authCookies from "../../../services/auth/cookies.js";
-import jwt from "../../../services/auth/jwt.js";
 import sessions from "../../../services/auth/sessions.js";
 const router = express.Router();
-
-router.use(cookieParser());
 
 /**
  * Issues any user with a valid refresh token a new JWT access token
