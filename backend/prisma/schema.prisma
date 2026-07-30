@@ -82,6 +82,8 @@ model Photo {
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
+  likes Like[]
+
   @@map("photos")
 }
 
@@ -201,6 +203,20 @@ model Ticket {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   photos Photo[]
+  likes  Like[]
 
   @@map("tickets")
+}
+
+model Like {
+  ticketId String @map("ticket_id") @db.Uuid
+  ticket   Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  photoId String @map("photo_id") @db.Uuid
+  photo   Photo  @relation(fields: [photoId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@id([ticketId, photoId])
+  @@map("likes")
 }
