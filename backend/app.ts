@@ -26,6 +26,20 @@ app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
     res.status(500).json({ error: 'Internal server error' });
 });
 
+const middleware = (req, res, next) => {
+    const jwt = req.cookies["jwt"];
+
+    if( verify(jwt)) {
+        next();
+    } else {
+        res.status(401).json({ error: "Unauthorized" })
+    }
+};
+
+app.get("/api", middleware, (req, res) => {
+    
+})
+
 /**
  * Start Server
  */
