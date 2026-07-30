@@ -29,16 +29,15 @@ const helpers = {
       maxAge: SESSION_TTL * 1000,
     });
   },
-  getJWT: (req: Request): Payload | null => {
-    try {
-      const token = req.cookies[`${JWT_COOKIE_PREFIX}`];
-      if (!token) return null;
-
-      return jwt.verify(token) || null;
-    } catch (e) {
-      console.log(e);
-      return null;
-    }
+  /**
+   * Returns the JWT string from Request Cookie
+   *
+   * @param req Express Request Object
+   * @returns JWT string
+   */
+  getJWT: (req: Request): string | undefined => {
+    const token = req.cookies[`${JWT_COOKIE_PREFIX}`];
+    if (token) return token;
   },
   getRefresh: (req: Request): { id: string; secret: string } | null => {
     const token = req.cookies[`${REFRESH_COOKIE_PREFIX}`];
