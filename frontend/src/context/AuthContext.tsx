@@ -1,77 +1,86 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
-import { requestJson } from '../lib/api'
+import { createContext, useContext, useState, type ReactNode } from "react";
+import { requestJson } from "../lib/api";
 import {
   AUTH_STORAGE_KEY,
   type AuthResponse,
   type LoginFormValues,
   type RegisterFormValues,
-} from '../types/auth'
+} from "../types/auth";
 
 type AuthContextValue = {
-  session: AuthResponse | null
-  login: (values: LoginFormValues) => Promise<void>
-  register: (values: RegisterFormValues) => Promise<void>
-  logout: () => void
-}
+  session: AuthResponse | null;
+  login: (values: LoginFormValues) => Promise<void>;
+  register: (values: RegisterFormValues) => Promise<void>;
+  logout: () => void;
+};
 
-const AuthContext = createContext<AuthContextValue | null>(null)
+const AuthContext = createContext<AuthContextValue | null>(null);
 
 function readStoredSession(): AuthResponse | null {
-  const rawSession = window.localStorage.getItem(AUTH_STORAGE_KEY)
+  const rawSession = window.localStorage.getItem(AUTH_STORAGE_KEY);
   if (!rawSession) {
-    return null
+    return null;
   }
   try {
-    const parsed = JSON.parse(rawSession) as Partial<AuthResponse>
-    if (parsed && typeof parsed.token === 'string' && parsed.user && typeof parsed.user.id === 'string') {
-      return parsed as AuthResponse
+    const parsed = JSON.parse(rawSession) as Partial<AuthResponse>;
+    if (
+      parsed &&
+      typeof parsed.token === "string" &&
+      parsed.user &&
+      typeof parsed.user.id === "string"
+    ) {
+      return parsed as AuthResponse;
     }
   } catch {
-    window.localStorage.removeItem(AUTH_STORAGE_KEY)
+    window.localStorage.removeItem(AUTH_STORAGE_KEY);
   }
-  return null
+  return null;
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<AuthResponse | null>(() => readStoredSession())
+  const [session, setSession] = useState<AuthResponse | null>(() =>
+    readStoredSession(),
+  );
 
   function saveSession(nextSession: AuthResponse) {
-    window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(nextSession))
-    setSession(nextSession)
+    window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(nextSession));
+    setSession(nextSession);
   }
 
   async function login(values: LoginFormValues) {
-    const nextSession = await requestJson<AuthResponse>('/api/auth/login', {
-      method: 'POST',
+    const nextSession = await requestJson<AuthResponse>("/api/auth/login", {
+      method: "POST",
       body: JSON.stringify(values),
-    })
-    saveSession(nextSession)
+      credentials: "include",
+    });
+    saveSession(nextSession);
   }
 
   async function register(values: RegisterFormValues) {
-    const nextSession = await requestJson<AuthResponse>('/api/auth/register', {
-      method: 'POST',
+    const nextSession = await requestJson<AuthResponse>("/api/auth/register", {
+      method: "POST",
       body: JSON.stringify(values),
-    })
-    saveSession(nextSession)
+      credentials: "include",
+    });
+    saveSession(nextSession);
   }
 
   function logout() {
-    window.localStorage.removeItem(AUTH_STORAGE_KEY)
-    setSession(null)
+    window.localStorage.removeItem(AUTH_STORAGE_KEY);
+    setSession(null);
   }
 
   return (
     <AuthContext.Provider value={{ session, login, register, logout }}>
       {children}
     </AuthContext.Provider>
-  )
+  );
 }
 
 export function useAuth() {
-  const context = useContext(AuthContext)
+  const context = useContext(AuthContext);
   if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider')
+    throw new Error("useAuth must be used within an AuthProvider");
   }
-  return context
+  return context;
 }

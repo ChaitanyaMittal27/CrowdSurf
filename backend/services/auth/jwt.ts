@@ -42,16 +42,16 @@ export class Payload {
   }
 
   //For extracting just useful User info
-  user(): Omit<User, "passwordHash" | "firstName" | "lastName" | "createdAt"> {
-    return {
-      id: this.sub,
-      username: this.username,
-      displayName: this.displayName,
-      email: this.email,
-      role: this.role,
-      isVerifiedOrganization: this.isVerifiedOrganization,
-    };
-  }
+  //   user(): Omit<User, "passwordHash" | "firstName" | "lastName" | "createdAt"> {
+  //     return {
+  //       id: this.sub,
+  //       username: this.username,
+  //       displayName: this.displayName,
+  //       email: this.email,
+  //       role: this.role,
+  //       isVerifiedOrganization: this.isVerifiedOrganization,
+  //     };
+  //   }
 }
 
 const helpers = {
@@ -66,6 +66,11 @@ const helpers = {
     return jwt.sign({ ...JWTpayload }, keys.getPrivKey(), {
       algorithm: "ES256",
     });
+  },
+  verify: (token: string): Payload => {
+    return jwt.verify(token, keys.getPubKey(), {
+      algorithms: ["ES256"],
+    }) as Payload;
   },
 };
 

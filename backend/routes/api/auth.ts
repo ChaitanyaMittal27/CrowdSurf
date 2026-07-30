@@ -2,11 +2,14 @@ import express from "express";
 import bcrypt from "bcryptjs";
 import { Prisma, type User } from "../../app/generated/prisma/client.js";
 import { db } from "../../services/db.js";
-import authCookies from "../../services/auth/authCookies.js";
+import authCookies from "../../services/auth/cookies.js";
 import jwt from "../../services/auth/jwt.js";
 import sessions from "../../services/auth/sessions.js";
+import me from "./auth/me.js";
 
 const router = express.Router();
+
+router.use(me);
 
 const authUserSelect = {
   id: true,
