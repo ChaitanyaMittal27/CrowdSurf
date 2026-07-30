@@ -1,7 +1,8 @@
-import express from "express";
+import express, { type Request, type Response } from "express";
 import bcrypt from "bcryptjs";
 import { Prisma, type User } from "../../app/generated/prisma/client.js";
 import { db } from "../../services/db.js";
+import type { APIResponse } from "../../types/APIResponse.type.js";
 import authCookies from "../../services/auth/cookies.js";
 import jwt from "../../services/auth/jwt.js";
 import sessions from "../../services/auth/sessions.js";
@@ -141,7 +142,30 @@ router.post("/register", async (req, res) => {
   }
 });
 
-router.post("/login", async (req, res) => {
+/**
+ * @openapi
+ *    /login:
+ *        post:
+ *            summary: logs in with identifier and password
+ *            requestBody:
+ *               content:
+ *                   application/json:
+ *                       schema:
+ *                           properties:
+ *                               identifier:
+ *                                   type: string
+ *                               password:
+ *                                   type: string
+ *            responses:
+ *               200:
+ *                   description: "returns token and user object"
+ *               400:
+ *                   description: "missing id/password"
+ *               401:
+ *                   description: "invalid id/password"
+ */
+
+router.post("/login", async (req: Request, res: Response<APIResponse>) => {
   const { identifier, password } = req.body ?? {};
 
   const cleanedIdentifier =
@@ -183,7 +207,7 @@ router.post("/login", async (req, res) => {
   const refreshToken = await sessions.create(user);
   authCookies.setRefresh(res, refreshToken);
 
-  res.json(toAuthResponse(user));
+  res.json({ data: toAuthResponse(user) });
 });
 
 export default router;

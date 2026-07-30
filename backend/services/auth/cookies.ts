@@ -1,8 +1,8 @@
 /**
  * Easy getters and setters for the JWT and Refresh token cookies
- * 
+ *
  * Please do not change the res.cookie options, they are important for security
- * 
+ *
  * Created by @aubinspitzer for branch aubin-jwt-auth
  */
 
@@ -10,7 +10,7 @@ import type { Request, Response } from "express";
 import { JWT_TTL, Payload } from "./jwt.js";
 import { SESSION_TTL } from "./sessions.js";
 import jwt from "./jwt.js";
-import { isDev } from "../../server.js";
+import { isDev } from "../../app.js";
 
 const JWT_COOKIE_PREFIX = process.env.JWT_COOKIE_PREFIX || "auth-token";
 const REFRESH_COOKIE_PREFIX =
