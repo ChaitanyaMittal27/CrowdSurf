@@ -20,6 +20,23 @@ async function main() {
     },
   });
 
+  await db.user.upsert({
+    where: { username: "admin" },
+    update: {
+      email: "admin@crowdsurf.test",
+      role: "ADMIN",
+      passwordHash,
+      displayName: "CrowdSurf Admin",
+    },
+    create: {
+      username: "admin",
+      email: "admin@crowdsurf.test",
+      passwordHash,
+      displayName: "CrowdSurf Admin",
+      role: "ADMIN",
+    },
+  });
+
   const coachella = await db.user.upsert({
     where: { username: "coachella" },
     update: {
