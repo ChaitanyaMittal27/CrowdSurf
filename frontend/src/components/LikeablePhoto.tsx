@@ -7,6 +7,7 @@ type LikeablePhotoProps = {
   activeTicketId: boolean;
   userHasLiked: boolean;
   handleToggleLike: (photoID: string) => void;
+  onPhotoClick: (photoID: string) => void;
 };
 
 export const LikeablePhoto = ({
@@ -15,6 +16,7 @@ export const LikeablePhoto = ({
   activeTicketId,
   userHasLiked,
   handleToggleLike,
+  onPhotoClick,
 }: LikeablePhotoProps) => {
   return (
     <Wrapper>
@@ -23,6 +25,8 @@ export const LikeablePhoto = ({
         className="small-photo"
         src={apiUrl(`/api/photos/${photoID}`)}
         alt=""
+        onClick={() => onPhotoClick(photoID)}
+        style={{ cursor: "pointer" }}
       />
       {activeTicketId && (
         <LikeButton

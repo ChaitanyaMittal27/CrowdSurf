@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router";
 import { requestJson, apiUrl } from "../lib/api";
 import styled from "styled-components";
 import { ConnectionManager } from "./Socket/ConnectionManager";
@@ -24,6 +25,7 @@ interface EventPhotoGridProps {
 }
 
 export default function EventPhotoGrid({ eventId }: EventPhotoGridProps) {
+  const navigate = useNavigate();
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [error, setError] = useState<string | null>(null);
   const { isConnected, fooEvents } = useSocket();
@@ -114,11 +116,15 @@ export default function EventPhotoGrid({ eventId }: EventPhotoGridProps) {
 
           return (
             <LikeablePhoto
+              key={photo.id}
               photoID={photo.id}
               handleToggleLike={handleToggleLike}
               userHasLiked={liked}
               likeCount={count}
               activeTicketId={!!activeTicketId}
+              onPhotoClick={(id) =>
+                void navigate(`/events/${eventId}/photos/${id}`)
+              }
             />
           );
         })}

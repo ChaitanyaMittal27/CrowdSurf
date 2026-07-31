@@ -7,7 +7,7 @@
   "type": "module",
   "main": "server.ts",
   "scripts": {
-    "dev": "npm run prisma:generate && tsx watch server.ts",
+    "dev": "prisma generate --generator client && tsx watch server.ts",
     "prisma:generate": "prisma generate",
     "prisma:seed": "tsx prisma/seed.ts",
     "postinstall": "npm run prisma:generate",
