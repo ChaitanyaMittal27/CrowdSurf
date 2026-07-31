@@ -110,6 +110,46 @@ describe("Events", () => {
       assert.equal(res.body.title, "Updated Title");
     });
 
+    it("allows an admin to edit another user's event", async () => {
+      const { agent: leaderAgent } = await registerAndLogin(app, {
+        username: "leader-admin-test",
+        email: "leader-admin-test@example.com",
+      });
+      const event = await leaderAgent
+        .post("/api/events")
+        .send(makeEventBody())
+        .expect(201)
+        .then((response) => response.body);
+
+      const adminCredentials = {
+        username: "event-admin",
+        email: "event-admin@example.com",
+        password: "password123",
+      };
+      const { agent: adminAgent, user: admin } = await registerAndLogin(
+        app,
+        adminCredentials,
+      );
+      await db.user.update({
+        where: { id: admin.id },
+        data: { role: "ADMIN" },
+      });
+      await adminAgent
+        .post("/api/auth/login")
+        .send({
+          identifier: adminCredentials.username,
+          password: adminCredentials.password,
+        })
+        .expect(200);
+
+      const response = await adminAgent
+        .patch(`/api/events/${event.id}`)
+        .send({ title: "Updated by Admin" })
+        .expect(200);
+
+      assert.equal(response.body.title, "Updated by Admin");
+    });
+
     it("rejects a non-member trying to edit the event (403)", async () => {
       const { agent: leaderAgent } = await registerAndLogin(app, { username: "leader4", email: "leader4@example.com" });
       const event = await leaderAgent.post("/api/events").send(makeEventBody()).expect(201).then((r) => r.body);

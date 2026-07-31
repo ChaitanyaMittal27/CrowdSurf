@@ -20,11 +20,11 @@ export const withJWT = (req: Request, _res: Response, next: NextFunction) => {
   const token = authCookies.getJWT(req);
   if (!token) return next();
 
-  //Check that the JWT is valid (if so returns JWT payload with user data)
-  const payload = jwt.verify(token);
-  if (!payload) return next();
-
-  req.user = payload;
+  try {
+    req.user = jwt.verify(token);
+  } catch {
+    // Invalid or expired cookies are treated as an unauthenticated request.
+  }
   next();
 };
 

@@ -77,11 +77,17 @@ function toAuthResponse(user: AuthUserRecord) {
       username: user.username,
       email: user.email,
       name: getUserName(user),
+      role: user.role,
       isVerifiedOrganization: user.isVerifiedOrganization,
       createdAt: user.createdAt,
     },
   };
 }
+
+router.post("/logout", (_req, res) => {
+  authCookies.clear(res);
+  res.status(200).json({ message: "Logged out" });
+});
 
 /**
  * @openapi

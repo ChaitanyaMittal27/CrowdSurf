@@ -21,8 +21,10 @@ services:
     restart: unless-stopped
     environment:
       PORT: 3000
-      ENVIRONMENT: development
       DATABASE_URL: postgresql://${POSTGRES_USER:-crowdsurf}:${POSTGRES_PASSWORD:-changeme}@db:5432/${POSTGRES_DB:-crowdsurf}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      FRONTEND_DEV_ORIGIN: ${FRONTEND_DEV_ORIGIN:-http://localhost:5173}
+      ROOT_DOMAIN: ${ROOT_DOMAIN:-localhost}
     ports:
       - "3000:3000"
     volumes:

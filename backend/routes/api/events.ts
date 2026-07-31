@@ -46,6 +46,11 @@ async function requireEventLeader(
   res: Response,
   next: NextFunction,
 ) {
+  if (req.user!.role === "ADMIN") {
+    next();
+    return;
+  }
+
   const eventId = String(req.params.id);
   const membership = await db.eventMember.findUnique({
     where: { eventId_userId: { eventId, userId: req.user!.sub } },
@@ -212,7 +217,6 @@ router.post("/:id/join", requireAuth, async (req, res) => {
       return;
     }
   }
-
   const membership = await db.eventMember.create({
     data: {
       eventId,
@@ -240,31 +244,37 @@ router.post("/:id/join", requireAuth, async (req, res) => {
  *         404:
  *           description: "event not found"
  */
-router.patch("/:id", requireAuth, requireEventLeader, validate(patchEventSchema), async (req, res) => {
-  const { title, description, startTime, endTime } = req.body;
-  const id = String(req.params.id);
+router.patch(
+  "/:id",
+  requireAuth,
+  requireEventLeader,
+  validate(patchEventSchema),
+  async (req, res) => {
+    const { title, description, startTime, endTime } = req.body;
+    const id = String(req.params.id);
 
-  const event = await db.event.findUnique({
-    where: { id },
-    select: { id: true },
-  });
-  if (!event) {
-    res.status(404).json({ error: "Event not found" });
-    return;
-  }
+    const event = await db.event.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!event) {
+      res.status(404).json({ error: "Event not found" });
+      return;
+    }
 
-  const updated = await db.event.update({
-    where: { id },
-    data: {
-      ...(title !== undefined && { title }),
-      ...(description !== undefined && { description }),
-      ...(startTime !== undefined && { startTime: new Date(startTime) }),
-      ...(endTime !== undefined && { endTime: new Date(endTime) }),
-    },
-    select: eventSelect,
-  });
-  res.json(updated);
-});
+    const updated = await db.event.update({
+      where: { id },
+      data: {
+        ...(title !== undefined && { title }),
+        ...(description !== undefined && { description }),
+        ...(startTime !== undefined && { startTime: new Date(startTime) }),
+        ...(endTime !== undefined && { endTime: new Date(endTime) }),
+      },
+      select: eventSelect,
+    });
+    res.json(updated);
+  },
+);
 
 /**
  * @openapi

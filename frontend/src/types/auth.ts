@@ -2,17 +2,20 @@ export type Mode = 'login' | 'register'
 
 export type AccountType = 'person' | 'organization'
 
+export type Role = 'ADMIN' | 'ORGANIZER' | 'USER' | 'NONE'
+
 export type PublicUser = {
   id: string
   username: string
   email: string
   name: string
+  role: Role
   isVerifiedOrganization: boolean
-  createdAt: string
+  createdAt?: string
 }
 
 export type AuthResponse = {
-  token: string
+  token?: string
   user: PublicUser
 }
 
