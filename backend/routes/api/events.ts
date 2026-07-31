@@ -1,6 +1,11 @@
 import express from "express";
 import { Prisma } from "../../app/generated/prisma/client.js";
 import { db } from "../../services/db.js";
+import { validate } from "../../middleware/validate.js";
+import {
+  createEventSchema,
+  patchEventSchema,
+} from "../../validation/events.schema.js";
 
 const router = express.Router();
 
@@ -70,7 +75,7 @@ router.get("/:id", async (req, res) => {
  *         400:
  *           description: "missing required fields or invalid creatorId"
  */
-router.post("/", async (req, res) => {
+router.post("/", validate(createEventSchema), async (req, res) => {
   const {
     creatorId,
     title,
@@ -79,14 +84,7 @@ router.post("/", async (req, res) => {
     endTime,
     privacyLevel,
     joinMethods,
-  } = req.body ?? {};
-
-  if (!title || !startTime || !endTime) {
-    res
-      .status(400)
-      .json({ error: "title, startTime, and endTime are required" });
-    return;
-  }
+  } = req.body;
 
   try {
     const event = await db.event.create({
@@ -127,8 +125,8 @@ router.post("/", async (req, res) => {
  *         404:
  *           description: "event not found"
  */
-router.patch("/:id", async (req, res) => {
-  const { title, description, startTime, endTime } = req.body ?? {};
+router.patch("/:id", validate(patchEventSchema), async (req, res) => {
+  const { title, description, startTime, endTime } = req.body;
 
   const event = await db.event.findUnique({
     where: { id: req.params.id },

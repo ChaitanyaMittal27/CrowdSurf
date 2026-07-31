@@ -1,6 +1,11 @@
 import express from "express";
 import { Prisma } from "../../app/generated/prisma/client.js";
 import { db } from "../../services/db.js";
+import { validate } from "../../middleware/validate.js";
+import {
+  createTicketSchema,
+  patchTicketSchema,
+} from "../../validation/tickets.schema.js";
 
 const router = express.Router();
 
@@ -82,13 +87,8 @@ router.get("/", async (req, res) => {
  *         400:
  *           description: "missing eventId or invalid eventId/userId reference"
  */
-router.post("/", async (req, res) => {
-  const { eventId, userId } = req.body ?? {};
-
-  if (!eventId) {
-    res.status(400).json({ error: "eventId is required" });
-    return;
-  }
+router.post("/", validate(createTicketSchema), async (req, res) => {
+  const { eventId, userId } = req.body;
 
   try {
     const ticket = await db.ticket.create({
@@ -112,13 +112,8 @@ router.post("/", async (req, res) => {
   }
 });
 
-router.patch("/:id", async (req, res) => {
-  const { userId } = req.body ?? {};
-
-  if (!userId || typeof userId !== "string") {
-    res.status(400).json({ error: "userId is required" });
-    return;
-  }
+router.patch("/:id", validate(patchTicketSchema), async (req, res) => {
+  const { userId } = req.body;
 
   const ticket = await db.ticket.findUnique({
     where: { id: req.params.id },

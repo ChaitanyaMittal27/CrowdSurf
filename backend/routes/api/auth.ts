@@ -8,6 +8,8 @@ import jwt from "../../services/auth/jwt.js";
 import sessions from "../../services/auth/sessions.js";
 import me from "./auth/me.js";
 import refresh from "./auth/refresh.js";
+import { validate } from "../../middleware/validate.js";
+import { registerSchema, loginSchema } from "../../validation/auth.schema.js";
 
 const router = express.Router();
 
@@ -94,44 +96,21 @@ function toAuthResponse(user: AuthUserRecord) {
  *           description: "username or email already in use"
  */
 
-router.post("/register", async (req, res) => {
-  const { name, username, email, password, accountType } = req.body ?? {};
+router.post("/register", validate(registerSchema), async (req, res) => {
+  const { name, username, email, password, accountType } = req.body;
 
-  const cleanedName = typeof name === "string" ? name.trim() : "";
-  const cleanedUsername = typeof username === "string" ? username.trim() : "";
-  const cleanedEmail =
-    typeof email === "string" ? email.trim().toLowerCase() : "";
-  const cleanedPassword = typeof password === "string" ? password : "";
-  const cleanedAccountType =
-    accountType === "organization" ? "organization" : "person";
-
-  if (!cleanedName || !cleanedUsername || !cleanedEmail || !cleanedPassword) {
-    res
-      .status(400)
-      .json({ error: "name, username, email, and password are required" });
-    return;
-  }
-
-  if (cleanedPassword.length < 8) {
-    res
-      .status(400)
-      .json({ error: "password must be at least 8 characters long" });
-    return;
-  }
-
-  const nameFields = splitName(cleanedName);
-  const passwordHash = await bcrypt.hash(cleanedPassword, 10);
+  const nameFields = splitName(name);
+  const passwordHash = await bcrypt.hash(password, 10);
 
   try {
     const user = await db.user.create({
       data: {
-        username: cleanedUsername,
-        email: cleanedEmail,
+        username,
+        email,
         passwordHash,
-        firstName:
-          cleanedAccountType === "person" ? nameFields.firstName : null,
-        lastName: cleanedAccountType === "person" ? nameFields.lastName : null,
-        displayName: cleanedAccountType === "organization" ? cleanedName : null,
+        firstName: accountType === "person" ? nameFields.firstName : null,
+        lastName: accountType === "person" ? nameFields.lastName : null,
+        displayName: accountType === "organization" ? name : null,
       },
       select: authUserSelect,
     });
@@ -179,49 +158,38 @@ router.post("/register", async (req, res) => {
  *                   description: "invalid id/password"
  */
 
-router.post("/login", async (req: Request, res: Response<APIResponse>) => {
-  const { identifier, password } = req.body ?? {};
+router.post(
+  "/login",
+  validate(loginSchema),
+  async (req: Request, res: Response<APIResponse>) => {
+    const { identifier, password } = req.body;
 
-  const cleanedIdentifier =
-    typeof identifier === "string" ? identifier.trim() : "";
-  const cleanedPassword = typeof password === "string" ? password : "";
+    const user: User | null = await db.user.findFirst({
+      where: {
+        OR: [{ email: identifier.toLowerCase() }, { username: identifier }],
+      },
+      select: authUserSelect,
+    });
 
-  if (!cleanedIdentifier || !cleanedPassword) {
-    res.status(400).json({ error: "identifier and password are required" });
-    return;
-  }
+    if (!user) {
+      res.status(401).json({ error: "Invalid username, email, or password" });
+      return;
+    }
 
-  const user: User | null = await db.user.findFirst({
-    where: {
-      OR: [
-        { email: cleanedIdentifier.toLowerCase() },
-        { username: cleanedIdentifier },
-      ],
-    },
-    select: authUserSelect,
-  });
+    const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
+    if (!isPasswordValid) {
+      res.status(401).json({ error: "Invalid username, email, or password" });
+      return;
+    }
 
-  if (!user) {
-    res.status(401).json({ error: "Invalid username, email, or password" });
-    return;
-  }
+    const accessToken = jwt.issue(user);
+    authCookies.setJWT(res, accessToken);
 
-  const isPasswordValid = await bcrypt.compare(
-    cleanedPassword,
-    user.passwordHash,
-  );
-  if (!isPasswordValid) {
-    res.status(401).json({ error: "Invalid username, email, or password" });
-    return;
-  }
+    const refreshToken = await sessions.create(user);
+    authCookies.setRefresh(res, refreshToken);
 
-  const accessToken = jwt.issue(user);
-  authCookies.setJWT(res, accessToken);
-
-  const refreshToken = await sessions.create(user);
-  authCookies.setRefresh(res, refreshToken);
-
-  res.status(200).json({ data: toAuthResponse(user) });
-});
+    res.status(200).json({ data: toAuthResponse(user) });
+  },
+);
 
 export default router;
