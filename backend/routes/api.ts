@@ -5,19 +5,20 @@ import photos from "./api/photos.js";
 import tickets from "./api/tickets.js";
 import events from "./api/events.js";
 import likes from "./api/likes.js";
+import guesses from "./api/guesses.js";
 
 const ROOT_DOMAIN = process.env.ROOT_DOMAIN || "localhost";
 
 const router = express.Router();
 
 /**
-* @openapi
-*    /health:
-*        get:
-*            summary: Check that the API is online.
-*            responses: 
-*               200:
-*                   description: "returns { status: 'ok' }"
+ * @openapi
+ *    /health:
+ *        get:
+ *            summary: Check that the API is online.
+ *            responses:
+ *               200:
+ *                   description: "returns { status: 'ok' }"
  */
 router.get("/health", (_req, res) => {
   res.json({ status: "ok" });
@@ -29,5 +30,6 @@ router.use("/photos", photos);
 router.use("/tickets", tickets);
 router.use("/events", events);
 router.use("/likes", likes);
+router.use("/guesses", guesses);
 
 export default router;
