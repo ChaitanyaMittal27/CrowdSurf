@@ -8,6 +8,12 @@ generator client {
   output   = "../app/generated/prisma"
 }
 
+generator erd {
+  provider = "prisma-erd-generator"
+  output   = "../../docs/ERD.png"
+  theme    = "dark"
+}
+
 datasource db {
   provider = "postgresql"
 }
