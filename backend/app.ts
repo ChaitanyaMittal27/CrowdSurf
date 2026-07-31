@@ -31,7 +31,6 @@ if (isDev) {
   );
 }
 
-app.use(cors());
 app.use(express.json());
 app.use("/api-docs", swaggerUI.serve, swaggerUI.setup(spec));
 app.use("/api", apiRouter);

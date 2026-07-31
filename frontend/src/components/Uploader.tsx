@@ -21,7 +21,9 @@ function Uploader({ eventId }: UploaderProps) {
   useEffect(() => {
     requestJson<Photo[]>(`/api/photos?eventId=${eventId}`)
       .then(setPhotos)
-      .catch((err) => setError(err instanceof Error ? err.message : String(err)));
+      .catch((err) =>
+        setError(err instanceof Error ? err.message : String(err)),
+      );
   }, [eventId]);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -37,10 +39,13 @@ function Uploader({ eventId }: UploaderProps) {
     });
 
     try {
-      const newPhotos = await requestJson<Photo[]>(`/api/photos/${eventId}?ticketNum=${PLACEHOLDER_TICKET_NUM}`, {
-        method: "POST",
-        body: data,
-      });
+      const newPhotos = await requestJson<Photo[]>(
+        `/api/photos/${eventId}?ticketNum=${PLACEHOLDER_TICKET_NUM}`,
+        {
+          method: "POST",
+          body: data,
+        },
+      );
       setPhotos([...photos, ...newPhotos]);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -52,16 +57,13 @@ function Uploader({ eventId }: UploaderProps) {
       <h1>Photos</h1>
       {error && <p>Error: {error}</p>}
       <form onSubmit={handleSubmit}>
-        <input type="file" multiple onChange={(e) => e.target.files && setFiles(e.target.files)} />
+        <input
+          type="file"
+          multiple
+          onChange={(e) => e.target.files && setFiles(e.target.files)}
+        />
         <button type="submit">Upload Photos</button>
       </form>
-      <ul>
-        {photos.map((photo) => (
-          <li key={photo.id}>
-            <img className="small-photo" src={apiUrl(`/api/photos/${photo.id}`)} alt="" />
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

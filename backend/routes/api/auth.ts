@@ -165,7 +165,7 @@ router.post("/register", async (req, res) => {
  *                   description: "invalid id/password"
  */
 
-router.post("/login", async (req: Request, res: Response<APIResponse>) => {
+router.post("/login", async (req: Request, res) => {
   const { identifier, password } = req.body ?? {};
 
   const cleanedIdentifier =
@@ -207,7 +207,7 @@ router.post("/login", async (req: Request, res: Response<APIResponse>) => {
   const refreshToken = await sessions.create(user);
   authCookies.setRefresh(res, refreshToken);
 
-  res.json({ data: toAuthResponse(user) });
+  res.json(toAuthResponse(user));
 });
 
 export default router;

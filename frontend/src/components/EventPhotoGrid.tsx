@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { requestJson, apiUrl } from "../lib/api";
 import styled from "styled-components";
+import { socket } from "../socket";
+import { ConnectionManager } from "./Socket/ConnectionManager";
+import ConnectionState from "./Socket/ConnectionState";
 
 interface Photo {
   id: string;
@@ -28,6 +31,8 @@ export default function EventPhotoGrid({ eventId }: EventPhotoGridProps) {
   return (
     <div>
       {error && <p>Error: {error}</p>}
+      <ConnectionManager />
+      <ConnectionState />
       <Grid className="image-grid">
         {photos.map((photo) => (
           <Photo
