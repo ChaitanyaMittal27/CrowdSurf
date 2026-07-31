@@ -5,6 +5,11 @@ import express, {
 } from "express";
 import { Prisma } from "../../app/generated/prisma/client.js";
 import { db } from "../../services/db.js";
+import { validate } from "../../middleware/validate.js";
+import {
+  createEventSchema,
+  patchEventSchema,
+} from "../../validation/events.schema.js";
 
 const router = express.Router();
 
@@ -109,7 +114,7 @@ router.get("/:id", async (req, res) => {
  *         401:
  *           description: "not logged in"
  */
-router.post("/", requireAuth, async (req, res) => {
+router.post("/", requireAuth, validate(createEventSchema), async (req, res) => {
   const {
     title,
     description,
@@ -118,14 +123,7 @@ router.post("/", requireAuth, async (req, res) => {
     privacyLevel,
     joinMethods,
     inviteCode,
-  } = req.body ?? {};
-
-  if (!title || !startTime || !endTime) {
-    res
-      .status(400)
-      .json({ error: "title, startTime, and endTime are required" });
-    return;
-  }
+  } = req.body;
 
   const event = await db.$transaction(async (tx) => {
     const created = await tx.event.create({
@@ -242,8 +240,8 @@ router.post("/:id/join", requireAuth, async (req, res) => {
  *         404:
  *           description: "event not found"
  */
-router.patch("/:id", requireAuth, requireEventLeader, async (req, res) => {
-  const { title, description, startTime, endTime } = req.body ?? {};
+router.patch("/:id", requireAuth, requireEventLeader, validate(patchEventSchema), async (req, res) => {
+  const { title, description, startTime, endTime } = req.body;
   const id = String(req.params.id);
 
   const event = await db.event.findUnique({

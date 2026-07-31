@@ -117,6 +117,12 @@ router.get("/:id", async (req: Request, res: Response) => {
  *         403:
  *           description: "no event id provided"
  */
+// Intentionally NOT wrapped with the Joi validate() middleware: eventId
+// comes from the route param and ticketId from the query string, and
+// multer is configured with `fields: 0` (see multerOpts above), so req.body
+// is always {} for this route by the time this handler runs. There is
+// nothing in the body for a schema to validate - file shape/size/count is
+// already enforced by multer's fileFilter/limits.
 router.post("/:eventId", upload, async (req: Request, res: Response) => {
   const eventId = String(req.params.eventId || "");
   if (!eventId) {

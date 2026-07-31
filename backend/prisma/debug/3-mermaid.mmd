@@ -1,0 +1,123 @@
+erDiagram
+
+        Role {
+            ADMIN ADMIN
+ORGANIZER ORGANIZER
+USER USER
+NONE NONE
+        }
+    
+  "system_staff" {
+    String id "🗝️"
+    String corporate_email 
+    String password_hash 
+    String system_role 
+    DateTime created_at 
+    }
+  
+
+  "users" {
+    String id "🗝️"
+    String username 
+    String email 
+    Role role 
+    String password_hash 
+    String first_name "❓"
+    String last_name "❓"
+    String display_name "❓"
+    Boolean is_verified_organization 
+    DateTime created_at 
+    }
+  
+
+  "photos" {
+    String id "🗝️"
+    String url 
+    Float coord_agg_x 
+    Float coord_agg_y 
+    String event_id 
+    String ticket_id "❓"
+    DateTime created_at 
+    }
+  
+
+  "events" {
+    String id "🗝️"
+    String creator_id "❓"
+    String title 
+    String description "❓"
+    DateTime start_time 
+    DateTime end_time 
+    String privacy_level 
+    String join_methods 
+    String invite_code "❓"
+    String ticketing_provider "❓"
+    String external_event_id "❓"
+    DateTime created_at 
+    }
+  
+
+  "event_members" {
+    String event_id 
+    String user_id 
+    String event_role 
+    DateTime joined_at 
+    }
+  
+
+  "event_join_requests" {
+    String id "🗝️"
+    String event_id 
+    String user_id 
+    String status 
+    DateTime created_at 
+    }
+  
+
+  "event_tickets_verified" {
+    String id "🗝️"
+    String event_id 
+    String user_id 
+    String external_order_id 
+    String external_ticket_status 
+    DateTime verified_at 
+    }
+  
+
+  "tickets" {
+    String id "🗝️"
+    String event_id 
+    String user_id "❓"
+    DateTime created_at 
+    }
+  
+
+  "likes" {
+    String ticket_id 
+    String photo_id 
+    DateTime created_at 
+    }
+  
+
+  "Session" {
+    String id "🗝️"
+    String user_id 
+    Bytes secret_hash 
+    DateTime created_at 
+    }
+  
+    "users" |o--|| "Role" : "enum:role"
+    "photos" }o--|| events : "event"
+    "photos" }o--|o tickets : "ticket"
+    "events" }o--|o users : "creator"
+    "event_members" }o--|| events : "event"
+    "event_members" }o--|| users : "user"
+    "event_join_requests" }o--|| events : "event"
+    "event_join_requests" }o--|| users : "user"
+    "event_tickets_verified" }o--|| events : "event"
+    "event_tickets_verified" }o--|| users : "user"
+    "tickets" }o--|| events : "event"
+    "tickets" }o--|o users : "user"
+    "likes" }o--|| tickets : "ticket"
+    "likes" }o--|| photos : "photo"
+    "Session" }o--|| users : "user"
