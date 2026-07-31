@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router";
-import { requestJson, apiUrl } from "../lib/api";
-import { useAuth } from "../context/AuthContext";
+import { requestJson } from "../lib/api";
 
 interface Photo {
   id: string;
@@ -15,14 +14,15 @@ interface UploaderProps {
 }
 
 function Uploader({ eventId }: UploaderProps) {
-  const PLACEHOLDER_TICKET_NUM: number = Math.round(Math.random() * 1000);
-  const { session } = useAuth();
   const navigate = useNavigate();
 
-  const [photos, setPhotos] = useState<Photo[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [files, setFiles] = useState<FileList>();
   const [loading, setLoading] = useState(false);
+
+  function getActiveTicketId() {
+    return sessionStorage.getItem(`crowdsurf-ticket-${eventId}`);
+  }
 
   async function handleSubmit() {
     if (!files || files.length < 1) return;
@@ -32,16 +32,18 @@ function Uploader({ eventId }: UploaderProps) {
       data.append("photos", file);
     });
 
+    const activeTicketId = getActiveTicketId();
+    const query = activeTicketId
+      ? `?ticketId=${encodeURIComponent(activeTicketId)}`
+      : "";
+
     try {
       setLoading(true);
-      const newPhotos = await requestJson<Photo[]>(
-        `/api/photos/${eventId}?ticketNum=${PLACEHOLDER_TICKET_NUM}`,
-        {
-          method: "POST",
-          body: data,
-        },
-      );
-      setPhotos([...photos, ...newPhotos]);
+      await requestJson<Photo[]>(`/api/photos/${eventId}${query}`, {
+        method: "POST",
+        body: data,
+      });
+      setFiles(undefined);
       setLoading(false);
     } catch (err) {
       setLoading(false);
@@ -82,63 +84,6 @@ function Uploader({ eventId }: UploaderProps) {
           Upload Photos
         </button>
       </form>
-      <ul
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          justifyContent: "center",
-          gap: "1rem",
-          listStyle: "none",
-          padding: 0,
-        }}
-      >
-        {photos.map((photo) => {
-          const count = likes.filter((l) => l.photoId === photo.id).length;
-          const liked =
-            !!activeTicketId &&
-            likes.some(
-              (l) => l.photoId === photo.id && l.ticketId === activeTicketId,
-            );
-          return (
-            <li
-              key={photo.id}
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                border: "1px solid #b7bcc4",
-                borderRadius: "0.5rem",
-                padding: "0.5rem",
-                gap: "0.5rem",
-              }}
-            >
-              <img
-                className="small-photo"
-                src={apiUrl(`/api/photos/${photo.id}`)}
-                alt=""
-                style={{ cursor: "pointer" }}
-                onClick={() =>
-                  void navigate(`/events/${eventId}/photos/${photo.id}`)
-                }
-              />
-              <div
-                style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}
-              >
-                <span>{count}</span>
-                {activeTicketId && (
-                  <button
-                    type="button"
-                    className={`button ${liked ? "button-primary" : "button-secondary"}`}
-                    onClick={() => void handleToggleLike(photo.id)}
-                  >
-                    {liked ? "Unlike" : "Like"}
-                  </button>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
     </div>
   );
 }

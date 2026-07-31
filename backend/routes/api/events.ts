@@ -10,10 +10,9 @@ import {
   createEventSchema,
   patchEventSchema,
 } from "../../validation/events.schema.js";
+import { isEventLeader } from "../../services/eventMembership.js";
 
 const router = express.Router();
-
-const LEADER_ROLES = ["event_leader", "event_moderator"];
 
 const eventSelect = {
   id: true,
@@ -38,9 +37,6 @@ function requireAuth(req: Request, res: Response, next: NextFunction) {
   next();
 }
 
-/**
- * Only the leader/moderator of the event referenced by req.params.id may proceed.
- */
 async function requireEventLeader(
   req: Request,
   res: Response,
@@ -52,12 +48,7 @@ async function requireEventLeader(
   }
 
   const eventId = String(req.params.id);
-  const membership = await db.eventMember.findUnique({
-    where: { eventId_userId: { eventId, userId: req.user!.sub } },
-    select: { eventRole: true },
-  });
-
-  if (!membership || !LEADER_ROLES.includes(membership.eventRole)) {
+  if (!(await isEventLeader(eventId, req.user!.sub))) {
     res.status(403).json({
       error: "Your role does not permit you access to this resource.",
     });
@@ -159,25 +150,6 @@ router.post("/", requireAuth, validate(createEventSchema), async (req, res) => {
   res.status(201).json(event);
 });
 
-/**
- * @openapi
- *   /events/{id}/join:
- *     post:
- *       summary: Joins an event as a participant. Public events can be joined freely; private/view-only events require a matching invite code.
- *       responses:
- *         201:
- *           description: "returns the created membership"
- *         400:
- *           description: "event does not support this join method"
- *         401:
- *           description: "not logged in"
- *         403:
- *           description: "missing or invalid invite code"
- *         404:
- *           description: "event not found"
- *         409:
- *           description: "already a member of this event"
- */
 router.post("/:id/join", requireAuth, async (req, res) => {
   const eventId = String(req.params.id);
   const { inviteCode } = req.body ?? {};
@@ -227,6 +199,144 @@ router.post("/:id/join", requireAuth, async (req, res) => {
   });
 
   res.status(201).json(membership);
+});
+
+router.delete("/:id/join", requireAuth, async (req, res) => {
+  const eventId = String(req.params.id);
+
+  const membership = await db.eventMember.findUnique({
+    where: { eventId_userId: { eventId, userId: req.user!.sub } },
+    select: { eventRole: true },
+  });
+  if (!membership) {
+    res.status(404).json({ error: "Not a member of this event" });
+    return;
+  }
+
+  if (membership.eventRole === "event_leader") {
+    res.status(400).json({
+      error:
+        "The event leader cannot leave. Delete the event instead.",
+    });
+    return;
+  }
+
+  await db.eventMember.delete({
+    where: { eventId_userId: { eventId, userId: req.user!.sub } },
+  });
+  res.status(204).end();
+});
+
+router.post("/:id/join-requests", requireAuth, async (req, res) => {
+  const eventId = String(req.params.id);
+
+  const event = await db.event.findUnique({
+    where: { id: eventId },
+    select: { id: true, privacyLevel: true, joinMethods: true },
+  });
+  if (!event) {
+    res.status(404).json({ error: "Event not found" });
+    return;
+  }
+
+  if (event.privacyLevel === "public" || !event.joinMethods.includes("approval")) {
+    res.status(400).json({
+      error: "This event does not support joining by approval",
+    });
+    return;
+  }
+
+  const existingMembership = await db.eventMember.findUnique({
+    where: { eventId_userId: { eventId, userId: req.user!.sub } },
+    select: { eventId: true },
+  });
+  if (existingMembership) {
+    res.status(409).json({ error: "Already a member of this event" });
+    return;
+  }
+
+  try {
+    const joinRequest = await db.eventJoinRequest.create({
+      data: { eventId, userId: req.user!.sub },
+      select: { id: true, eventId: true, userId: true, status: true, createdAt: true },
+    });
+    res.status(201).json(joinRequest);
+  } catch (err) {
+    if (
+      err instanceof Prisma.PrismaClientKnownRequestError &&
+      err.code === "P2002"
+    ) {
+      res.status(409).json({ error: "Already requested to join this event" });
+      return;
+    }
+    throw err;
+  }
+});
+
+router.get("/:id/join-requests", requireAuth, requireEventLeader, async (req, res) => {
+  const eventId = String(req.params.id);
+  const requests = await db.eventJoinRequest.findMany({
+    where: { eventId, status: "pending" },
+    select: { id: true, eventId: true, userId: true, status: true, createdAt: true },
+    orderBy: { createdAt: "asc" },
+  });
+  res.json(requests);
+});
+
+router.post(
+  "/:id/join-requests/:requestId/approve",
+  requireAuth,
+  requireEventLeader,
+  async (req, res) => {
+    const eventId = String(req.params.id);
+    const requestId = String(req.params.requestId);
+
+    const joinRequest = await db.eventJoinRequest.findUnique({
+      where: { id: requestId, eventId },
+      select: { id: true, userId: true },
+    });
+    if (!joinRequest) {
+      res.status(404).json({ error: "Join request not found" });
+      return;
+    }
+
+    const membership = await db.$transaction(async (tx) => {
+      const created = await tx.eventMember.create({
+        data: { eventId, userId: joinRequest.userId, eventRole: "event_participant" },
+        select: { eventId: true, userId: true, eventRole: true, joinedAt: true },
+      });
+      await tx.eventJoinRequest.delete({ where: { id: requestId } });
+      return created;
+    });
+
+    res.status(201).json(membership);
+  },
+);
+
+router.delete("/:id/join-requests/:requestId", requireAuth, async (req, res) => {
+  const eventId = String(req.params.id);
+  const requestId = String(req.params.requestId);
+
+  const joinRequest = await db.eventJoinRequest.findUnique({
+    where: { id: requestId, eventId },
+    select: { id: true, userId: true },
+  });
+  if (!joinRequest) {
+    res.status(404).json({ error: "Join request not found" });
+    return;
+  }
+
+  if (joinRequest.userId !== req.user!.sub) {
+    if (!(await isEventLeader(eventId, req.user!.sub))) {
+      res.status(403).json({
+        error: "Your role does not permit you access to this resource.",
+      });
+      return;
+    }
+  }
+
+  await db.eventJoinRequest.delete({ where: { id: requestId } });
+  res.status(204).end();
 });
 
 /**

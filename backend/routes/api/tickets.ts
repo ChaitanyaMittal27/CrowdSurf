@@ -1,13 +1,22 @@
-import express from "express";
+import express, { type NextFunction, type Request, type Response } from "express";
 import { Prisma } from "../../app/generated/prisma/client.js";
 import { db } from "../../services/db.js";
 import { validate } from "../../middleware/validate.js";
+import { isEventLeader } from "../../services/eventMembership.js";
 import {
   createTicketSchema,
   patchTicketSchema,
 } from "../../validation/tickets.schema.js";
 
 const router = express.Router();
+
+function requireAuth(req: Request, res: Response, next: NextFunction) {
+  if (!req.user) {
+    res.status(401).json({ error: "401 Unauthorized" });
+    return;
+  }
+  next();
+}
 
 const ticketSelect = {
   id: true,
@@ -87,8 +96,15 @@ router.get("/", async (req, res) => {
  *         400:
  *           description: "missing eventId or invalid eventId/userId reference"
  */
-router.post("/", validate(createTicketSchema), async (req, res) => {
+router.post("/", requireAuth, validate(createTicketSchema), async (req, res) => {
   const { eventId, userId } = req.body;
+
+  if (!(await isEventLeader(eventId, req.user!.sub))) {
+    res.status(403).json({
+      error: "Your role does not permit you access to this resource.",
+    });
+    return;
+  }
 
   try {
     const ticket = await db.ticket.create({
@@ -112,11 +128,10 @@ router.post("/", validate(createTicketSchema), async (req, res) => {
   }
 });
 
-router.patch("/:id", validate(patchTicketSchema), async (req, res) => {
-  const { userId } = req.body;
-
+router.patch("/:id", requireAuth, validate(patchTicketSchema), async (req, res) => {
+  const id = String(req.params.id);
   const ticket = await db.ticket.findUnique({
-    where: { id: req.params.id },
+    where: { id },
     select: ticketSelect,
   });
 
@@ -131,8 +146,8 @@ router.patch("/:id", validate(patchTicketSchema), async (req, res) => {
   }
 
   const updated = await db.ticket.update({
-    where: { id: req.params.id },
-    data: { userId },
+    where: { id },
+    data: { userId: req.user!.sub },
     select: ticketSelect,
   });
 
@@ -150,10 +165,11 @@ router.patch("/:id", validate(patchTicketSchema), async (req, res) => {
  *         404:
  *           description: "ticket not found"
  */
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", requireAuth, async (req, res) => {
+  const id = String(req.params.id);
   const ticket = await db.ticket.findUnique({
-    where: { id: req.params.id },
-    select: { id: true },
+    where: { id },
+    select: { id: true, eventId: true },
   });
 
   if (!ticket) {
@@ -161,7 +177,14 @@ router.delete("/:id", async (req, res) => {
     return;
   }
 
-  await db.ticket.delete({ where: { id: req.params.id } });
+  if (!(await isEventLeader(ticket.eventId, req.user!.sub))) {
+    res.status(403).json({
+      error: "Your role does not permit you access to this resource.",
+    });
+    return;
+  }
+
+  await db.ticket.delete({ where: { id } });
   res.status(204).end();
 });
 
