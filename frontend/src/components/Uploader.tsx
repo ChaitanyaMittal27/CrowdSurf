@@ -19,6 +19,7 @@ function Uploader({ eventId }: UploaderProps) {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [files, setFiles] = useState<FileList>();
+  const [loading, setLoading] = useState(false);
 
   async function handleSubmit() {
     if (!files || files.length < 1) return;
@@ -29,6 +30,7 @@ function Uploader({ eventId }: UploaderProps) {
     });
 
     try {
+      setLoading(true);
       const newPhotos = await requestJson<Photo[]>(
         `/api/photos/${eventId}?ticketNum=${PLACEHOLDER_TICKET_NUM}`,
         {
@@ -37,7 +39,9 @@ function Uploader({ eventId }: UploaderProps) {
         },
       );
       setPhotos([...photos, ...newPhotos]);
+      setLoading(false);
     } catch (err) {
+      setLoading(false);
       setError(err instanceof Error ? err.message : String(err));
     }
   }
@@ -56,8 +60,15 @@ function Uploader({ eventId }: UploaderProps) {
           type="file"
           multiple
           onChange={(e) => e.target.files && setFiles(e.target.files)}
+          className="button button-secondary"
         />
-        <button type="submit">Upload Photos</button>
+        <button
+          type="submit"
+          disabled={loading}
+          className="button button-primary"
+        >
+          Upload Photos
+        </button>
       </form>
     </div>
   );
