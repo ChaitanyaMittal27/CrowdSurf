@@ -1,6 +1,8 @@
 import express from "express";
 import { Prisma } from "../../app/generated/prisma/client.js";
 import { db } from "../../services/db.js";
+import { validate } from "../../middleware/validate.js";
+import { createLikeSchema } from "../../validation/likes.schema.js";
 
 const router = express.Router();
 
@@ -23,12 +25,8 @@ router.get("/", async (req, res) => {
   res.json(likes);
 });
 
-router.post("/", async (req, res) => {
-  const { ticketId, photoId } = req.body ?? {};
-  if (!ticketId || !photoId) {
-    res.status(400).json({ error: "ticketId and photoId are required" });
-    return;
-  }
+router.post("/", validate(createLikeSchema), async (req, res) => {
+  const { ticketId, photoId } = req.body;
   try {
     const like = await db.like.create({
       data: { ticketId, photoId },

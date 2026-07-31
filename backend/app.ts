@@ -11,31 +11,33 @@ import swaggerUI from "swagger-ui-express";
 import spec from "./scripts/export-openapi.js";
 import { withJWT } from "./services/auth/middleware.js";
 import cookieParser from "cookie-parser";
-
-const app = express();
+import { createServer } from "node:http";
+import { Server } from "socket.io";
+import { socketInit } from "./services/sockets.js";
 
 const ENV = process.env.ENVIRONMENT || "prod";
-
 export const isDev = ENV == "dev" || ENV == "development" ? true : false;
-
 const FRONTEND_DEV_ORIGIN =
   process.env.FRONTEND_DEV_ORIGIN || "http://localhost:5173";
 
+export const corsOpts = {
+  credentials: true,
+  origin: FRONTEND_DEV_ORIGIN,
+};
+
+const app = express();
+
 if (isDev) {
   console.log("Enabling CORS (w/ credentials) for: " + FRONTEND_DEV_ORIGIN);
-  app.use(
-    cors({
-      credentials: true,
-      origin: FRONTEND_DEV_ORIGIN,
-    }),
-  );
+  app.use(cors(corsOpts));
 }
 
+const httpServer = createServer(app); //for use with socket.io
+export const getHttpServer = () => httpServer;
+socketInit(corsOpts);
+
 app.use(express.json());
-app.use("/api-docs", swaggerUI.serve, swaggerUI.setup(spec));
-app.use("/api", apiRouter);
 app.use(cookieParser());
-app.use(express.json());
 app.use(withJWT); //Makes the JWT payload (if exists) available as req.user in any route.
 app.use("/api-docs", swaggerUI.serve, swaggerUI.setup(spec));
 app.use("/api", apiRouter);
@@ -62,4 +64,4 @@ db.$connect()
     process.exit(1);
   });
 
-export default app;
+export default httpServer;

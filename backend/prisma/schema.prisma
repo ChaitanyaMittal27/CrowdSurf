@@ -8,11 +8,13 @@ generator client {
   output   = "../app/generated/prisma"
 }
 
-generator erd {
-  provider = "prisma-erd-generator"
-  output   = "../../docs/ERD.png"
-  theme    = "dark"
-}
+// one time only
+// commented out so that it doesnt rerun everytime server starts
+// generator erd {
+//   provider = "prisma-erd-generator"
+//   output   = "../../docs/ERD.png"
+//   theme    = "dark"
+// }
 
 datasource db {
   provider = "postgresql"
