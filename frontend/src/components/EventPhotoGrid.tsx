@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { requestJson, apiUrl } from "../lib/api";
 import styled from "styled-components";
-import { socket } from "../socket";
 import { ConnectionManager } from "./Socket/ConnectionManager";
 import ConnectionState from "./Socket/ConnectionState";
+import { useSocket } from "../context/SocketContext";
 
 interface Photo {
   id: string;
@@ -19,6 +19,7 @@ interface EventPhotoGridProps {
 export default function EventPhotoGrid({ eventId }: EventPhotoGridProps) {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const { isConnected, fooEvents } = useSocket();
 
   useEffect(() => {
     requestJson<Photo[]>(`/api/photos?eventId=${eventId}`)
@@ -32,7 +33,7 @@ export default function EventPhotoGrid({ eventId }: EventPhotoGridProps) {
     <div>
       {error && <p>Error: {error}</p>}
       <ConnectionManager />
-      <ConnectionState />
+      <ConnectionState isConnected={isConnected} />
       <Grid className="image-grid">
         {photos.map((photo) => (
           <Photo
