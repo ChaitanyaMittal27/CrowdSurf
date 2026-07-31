@@ -1,8 +1,19 @@
-import express from "express";
+import express, {
+  type NextFunction,
+  type Request,
+  type Response,
+} from "express";
 import { Prisma } from "../../app/generated/prisma/client.js";
 import { db } from "../../services/db.js";
+import { validate } from "../../middleware/validate.js";
+import {
+  createEventSchema,
+  patchEventSchema,
+} from "../../validation/events.schema.js";
 
 const router = express.Router();
+
+const LEADER_ROLES = ["event_leader", "event_moderator"];
 
 const eventSelect = {
   id: true,
@@ -18,6 +29,37 @@ const eventSelect = {
   externalEventId: true,
   createdAt: true,
 } satisfies Prisma.EventSelect;
+
+function requireAuth(req: Request, res: Response, next: NextFunction) {
+  if (!req.user) {
+    res.status(401).json({ error: "401 Unauthorized" });
+    return;
+  }
+  next();
+}
+
+/**
+ * Only the leader/moderator of the event referenced by req.params.id may proceed.
+ */
+async function requireEventLeader(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  const eventId = String(req.params.id);
+  const membership = await db.eventMember.findUnique({
+    where: { eventId_userId: { eventId, userId: req.user!.sub } },
+    select: { eventRole: true },
+  });
+
+  if (!membership || !LEADER_ROLES.includes(membership.eventRole)) {
+    res.status(403).json({
+      error: "Your role does not permit you access to this resource.",
+    });
+    return;
+  }
+  next();
+}
 
 /**
  * @openapi
@@ -49,7 +91,7 @@ router.get("/", async (_req, res) => {
  */
 router.get("/:id", async (req, res) => {
   const event = await db.event.findUnique({
-    where: { id: req.params.id },
+    where: { id: String(req.params.id) },
     select: eventSelect,
   });
   if (!event) {
@@ -63,75 +105,147 @@ router.get("/:id", async (req, res) => {
  * @openapi
  *   /events:
  *     post:
- *       summary: Creates a new event.
+ *       summary: Creates a new event. The caller becomes the event's leader.
  *       responses:
  *         201:
  *           description: "returns the created event object"
  *         400:
- *           description: "missing required fields or invalid creatorId"
+ *           description: "missing required fields"
+ *         401:
+ *           description: "not logged in"
  */
-router.post("/", async (req, res) => {
+router.post("/", requireAuth, validate(createEventSchema), async (req, res) => {
   const {
-    creatorId,
     title,
     description,
     startTime,
     endTime,
     privacyLevel,
     joinMethods,
-  } = req.body ?? {};
+    inviteCode,
+  } = req.body;
 
-  if (!title || !startTime || !endTime) {
-    res
-      .status(400)
-      .json({ error: "title, startTime, and endTime are required" });
-    return;
-  }
-
-  try {
-    const event = await db.event.create({
+  const event = await db.$transaction(async (tx) => {
+    const created = await tx.event.create({
       data: {
-        creatorId,
+        creatorId: req.user!.sub,
         title,
         description,
         startTime: new Date(startTime),
         endTime: new Date(endTime),
         privacyLevel,
         joinMethods,
+        inviteCode,
       },
       select: eventSelect,
     });
-    res.status(201).json(event);
-  } catch (err) {
-    if (
-      err instanceof Prisma.PrismaClientKnownRequestError &&
-      err.code === "P2003"
-    ) {
-      res
-        .status(400)
-        .json({ error: "creatorId does not reference an existing user" });
+
+    await tx.eventMember.create({
+      data: {
+        eventId: created.id,
+        userId: req.user!.sub,
+        eventRole: "event_leader",
+      },
+    });
+
+    return created;
+  });
+
+  res.status(201).json(event);
+});
+
+/**
+ * @openapi
+ *   /events/{id}/join:
+ *     post:
+ *       summary: Joins an event as a participant. Public events can be joined freely; private/view-only events require a matching invite code.
+ *       responses:
+ *         201:
+ *           description: "returns the created membership"
+ *         400:
+ *           description: "event does not support this join method"
+ *         401:
+ *           description: "not logged in"
+ *         403:
+ *           description: "missing or invalid invite code"
+ *         404:
+ *           description: "event not found"
+ *         409:
+ *           description: "already a member of this event"
+ */
+router.post("/:id/join", requireAuth, async (req, res) => {
+  const eventId = String(req.params.id);
+  const { inviteCode } = req.body ?? {};
+
+  const event = await db.event.findUnique({
+    where: { id: eventId },
+    select: { id: true, privacyLevel: true, joinMethods: true, inviteCode: true },
+  });
+  if (!event) {
+    res.status(404).json({ error: "Event not found" });
+    return;
+  }
+
+  const existingMembership = await db.eventMember.findUnique({
+    where: { eventId_userId: { eventId, userId: req.user!.sub } },
+    select: { eventId: true },
+  });
+  if (existingMembership) {
+    res.status(409).json({ error: "Already a member of this event" });
+    return;
+  }
+
+  if (event.privacyLevel !== "public") {
+    if (!event.joinMethods.includes("code")) {
+      res.status(400).json({
+        error: "This event does not support joining by invite code",
+      });
       return;
     }
-    throw err;
+
+    if (
+      typeof inviteCode !== "string" ||
+      !inviteCode ||
+      inviteCode !== event.inviteCode
+    ) {
+      res.status(403).json({ error: "Missing or invalid invite code" });
+      return;
+    }
   }
+
+  const membership = await db.eventMember.create({
+    data: {
+      eventId,
+      userId: req.user!.sub,
+      eventRole: "event_participant",
+    },
+    select: { eventId: true, userId: true, eventRole: true, joinedAt: true },
+  });
+
+  res.status(201).json(membership);
 });
 
 /**
  * @openapi
  *   /events/{id}:
  *     patch:
- *       summary: Updates an event's fields.
+ *       summary: Updates an event's fields. Only the event's leader/moderator may do this.
  *       responses:
  *         200:
  *           description: "returns the updated event object"
+ *         401:
+ *           description: "not logged in"
+ *         403:
+ *           description: "not a leader/moderator of this event"
  *         404:
  *           description: "event not found"
  */
-router.patch("/:id", async (req, res) => {
-  const { title, description, startTime, endTime } = req.body ?? {};
+router.patch("/:id", requireAuth, requireEventLeader, validate(patchEventSchema), async (req, res) => {
+  const { title, description, startTime, endTime } = req.body;
+  const id = String(req.params.id);
 
   const event = await db.event.findUnique({
-    where: { id: req.params.id },
+    where: { id },
     select: { id: true },
   });
   if (!event) {
@@ -140,7 +254,7 @@ router.patch("/:id", async (req, res) => {
   }
 
   const updated = await db.event.update({
-    where: { id: req.params.id },
+    where: { id },
     data: {
       ...(title !== undefined && { title }),
       ...(description !== undefined && { description }),
@@ -156,23 +270,29 @@ router.patch("/:id", async (req, res) => {
  * @openapi
  *   /events/{id}:
  *     delete:
- *       summary: Deletes an event.
+ *       summary: Deletes an event. Only the event's leader/moderator may do this.
  *       responses:
  *         204:
  *           description: "event deleted"
+ *         401:
+ *           description: "not logged in"
+ *         403:
+ *           description: "not a leader/moderator of this event"
  *         404:
  *           description: "event not found"
  */
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", requireAuth, requireEventLeader, async (req, res) => {
+  const id = String(req.params.id);
+
   const event = await db.event.findUnique({
-    where: { id: req.params.id },
+    where: { id },
     select: { id: true },
   });
   if (!event) {
     res.status(404).json({ error: "Event not found" });
     return;
   }
-  await db.event.delete({ where: { id: req.params.id } });
+  await db.event.delete({ where: { id } });
   res.status(204).end();
 });
 
