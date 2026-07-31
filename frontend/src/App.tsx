@@ -9,6 +9,8 @@ import EditEventPage from "./pages/EditEventPage";
 import EventPage from "./pages/EventPage";
 import Landing from "./pages/Landing";
 import NotFound from "./pages/NotFound";
+import PhotoLocationMapPage from "./pages/PhotoLocationMapPage";
+import PhotoPage from "./pages/PhotoPage";
 import TicketLoginPage from "./pages/TicketLoginPage";
 import UserTicketsPage from "./pages/UserTicketsPage";
 
@@ -30,6 +32,14 @@ function App() {
         />
         <Route path="/login-ticket" element={<TicketLoginPage />} />
         <Route path="/events/:eventId" element={<EventPage />} />
+        <Route
+          path="/events/:eventId/photos/:photoId"
+          element={<PhotoPage />}
+        />
+        <Route
+          path="/events/:eventId/photo-map"
+          element={<PhotoLocationMapPage />}
+        />
 
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<Dashboard />} />
