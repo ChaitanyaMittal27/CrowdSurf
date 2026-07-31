@@ -2,8 +2,11 @@ import express from "express";
 import bcrypt from "bcryptjs";
 import { Prisma } from "../../app/generated/prisma/client.js";
 import { db } from "../../services/db.js";
+import { roleGuard } from "../../services/auth/middleware.js";
 
 const router = express.Router();
+
+router.use(roleGuard("ADMIN"));
 
 const publicUserSelect = {
     id: true,

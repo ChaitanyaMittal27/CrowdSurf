@@ -32,14 +32,19 @@ export class Payload {
   exp: number;
 
   constructor(user: Omit<User, "passwordHash">) {
+    const issuedAt = Math.floor(Date.now() / 1000);
+
     this.sub = user.id;
     this.username = user.username;
     this.email = user.email;
-    this.displayName = user.displayName || user.firstName || user.username;
+    this.displayName =
+      user.displayName ||
+      [user.firstName, user.lastName].filter(Boolean).join(" ") ||
+      user.username;
     this.role = user.role;
     this.isVerifiedOrganization = user.isVerifiedOrganization;
-    this.iat = Date.now();
-    this.exp = Date.now() + JWT_TTL * 1000;
+    this.iat = issuedAt;
+    this.exp = issuedAt + JWT_TTL;
   }
 }
 

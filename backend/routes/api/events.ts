@@ -1,6 +1,7 @@
 import express from "express";
 import { Prisma } from "../../app/generated/prisma/client.js";
 import { db } from "../../services/db.js";
+import { roleGuard } from "../../services/auth/middleware.js";
 
 const router = express.Router();
 
@@ -70,9 +71,11 @@ router.get("/:id", async (req, res) => {
  *         400:
  *           description: "missing required fields or invalid creatorId"
  */
-router.post("/", async (req, res) => {
+router.post(
+  "/",
+  roleGuard("ADMIN", "ORGANIZER", "USER"),
+  async (req, res) => {
   const {
-    creatorId,
     title,
     description,
     startTime,
@@ -91,7 +94,7 @@ router.post("/", async (req, res) => {
   try {
     const event = await db.event.create({
       data: {
-        creatorId,
+        creatorId: req.user!.sub,
         title,
         description,
         startTime: new Date(startTime),
@@ -114,7 +117,8 @@ router.post("/", async (req, res) => {
     }
     throw err;
   }
-});
+  },
+);
 
 /**
  * @openapi
@@ -127,30 +131,39 @@ router.post("/", async (req, res) => {
  *         404:
  *           description: "event not found"
  */
-router.patch("/:id", async (req, res) => {
-  const { title, description, startTime, endTime } = req.body ?? {};
+router.patch(
+  "/:id",
+  roleGuard("ADMIN", "ORGANIZER", "USER"),
+  async (req, res) => {
+    const eventId = req.params.id as string;
+    const { title, description, startTime, endTime } = req.body ?? {};
 
-  const event = await db.event.findUnique({
-    where: { id: req.params.id },
-    select: { id: true },
-  });
-  if (!event) {
-    res.status(404).json({ error: "Event not found" });
-    return;
-  }
+    const event = await db.event.findUnique({
+      where: { id: eventId },
+      select: { id: true, creatorId: true },
+    });
+    if (!event) {
+      res.status(404).json({ error: "Event not found" });
+      return;
+    }
+    if (req.user!.role !== "ADMIN" && event.creatorId !== req.user!.sub) {
+      res.status(403).json({ error: "You cannot edit this event" });
+      return;
+    }
 
-  const updated = await db.event.update({
-    where: { id: req.params.id },
-    data: {
-      ...(title !== undefined && { title }),
-      ...(description !== undefined && { description }),
-      ...(startTime !== undefined && { startTime: new Date(startTime) }),
-      ...(endTime !== undefined && { endTime: new Date(endTime) }),
-    },
-    select: eventSelect,
-  });
-  res.json(updated);
-});
+    const updated = await db.event.update({
+      where: { id: eventId },
+      data: {
+        ...(title !== undefined && { title }),
+        ...(description !== undefined && { description }),
+        ...(startTime !== undefined && { startTime: new Date(startTime) }),
+        ...(endTime !== undefined && { endTime: new Date(endTime) }),
+      },
+      select: eventSelect,
+    });
+    res.json(updated);
+  },
+);
 
 /**
  * @openapi
@@ -163,17 +176,26 @@ router.patch("/:id", async (req, res) => {
  *         404:
  *           description: "event not found"
  */
-router.delete("/:id", async (req, res) => {
-  const event = await db.event.findUnique({
-    where: { id: req.params.id },
-    select: { id: true },
-  });
-  if (!event) {
-    res.status(404).json({ error: "Event not found" });
-    return;
-  }
-  await db.event.delete({ where: { id: req.params.id } });
-  res.status(204).end();
-});
+router.delete(
+  "/:id",
+  roleGuard("ADMIN", "ORGANIZER", "USER"),
+  async (req, res) => {
+    const eventId = req.params.id as string;
+    const event = await db.event.findUnique({
+      where: { id: eventId },
+      select: { id: true, creatorId: true },
+    });
+    if (!event) {
+      res.status(404).json({ error: "Event not found" });
+      return;
+    }
+    if (req.user!.role !== "ADMIN" && event.creatorId !== req.user!.sub) {
+      res.status(403).json({ error: "You cannot delete this event" });
+      return;
+    }
+    await db.event.delete({ where: { id: eventId } });
+    res.status(204).end();
+  },
+);
 
 export default router;

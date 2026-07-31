@@ -9,7 +9,7 @@ async function main() {
   // 1. users
   await db.user.upsert({
     where: { username: "johndoe123" },
-    update: {},
+    update: { role: "USER" },
     create: {
       username: "johndoe123",
       email: "johndoe@example.com",
@@ -22,7 +22,10 @@ async function main() {
 
   const coachella = await db.user.upsert({
     where: { username: "coachella" },
-    update: {},
+    update: {
+      isVerifiedOrganization: true,
+      role: "ORGANIZER",
+    },
     create: {
       username: "coachella",
       email: "info@coachella.com",
@@ -30,6 +33,18 @@ async function main() {
       displayName: "Coachella Festival",
       isVerifiedOrganization: true,
       role: "ORGANIZER",
+    },
+  });
+
+  await db.user.upsert({
+    where: { username: "admin" },
+    update: { role: "ADMIN" },
+    create: {
+      username: "admin",
+      email: "admin@crowdsurf.local",
+      passwordHash,
+      displayName: "CrowdSurf Admin",
+      role: "ADMIN",
     },
   });
   console.log("Seeded users");

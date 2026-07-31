@@ -2,7 +2,6 @@ import express, { type Request, type Response } from "express";
 import bcrypt from "bcryptjs";
 import { Prisma, type User } from "../../app/generated/prisma/client.js";
 import { db } from "../../services/db.js";
-import type { APIResponse } from "../../types/APIResponse.type.js";
 import authCookies from "../../services/auth/cookies.js";
 import jwt from "../../services/auth/jwt.js";
 import sessions from "../../services/auth/sessions.js";
@@ -61,7 +60,7 @@ function splitName(name: string) {
   }
 
   return {
-    firstName: parts[0],
+    firstName: parts[0] ?? null,
     lastName: parts.length > 1 ? parts.slice(1).join(" ") : null,
   };
 }
@@ -74,11 +73,17 @@ function toAuthResponse(user: AuthUserRecord) {
       username: user.username,
       email: user.email,
       name: getUserName(user),
+      role: user.role,
       isVerifiedOrganization: user.isVerifiedOrganization,
       createdAt: user.createdAt,
     },
   };
 }
+
+router.post("/logout", (_req, res) => {
+  authCookies.clear(res);
+  res.status(200).json({ message: "Logged out" });
+});
 
 /**
  * @openapi
@@ -179,7 +184,7 @@ router.post("/register", async (req, res) => {
  *                   description: "invalid id/password"
  */
 
-router.post("/login", async (req: Request, res: Response<APIResponse>) => {
+router.post("/login", async (req: Request, res: Response) => {
   const { identifier, password } = req.body ?? {};
 
   const cleanedIdentifier =
@@ -221,7 +226,7 @@ router.post("/login", async (req: Request, res: Response<APIResponse>) => {
   const refreshToken = await sessions.create(user);
   authCookies.setRefresh(res, refreshToken);
 
-  res.status(200).json(toAuthResponse(user))
+  res.status(200).json(toAuthResponse(user));
 });
 
 export default router;

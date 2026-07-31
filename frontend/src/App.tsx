@@ -4,6 +4,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import RootLayout from './components/RootLayout'
 import { useAuth } from './context/AuthContext'
 import AddEventPage from './pages/AddEventPage'
+import AdminDashboard from './pages/AdminDashboard'
 import Dashboard from './pages/Dashboard'
 import EditEventPage from './pages/EditEventPage'
 import EventPage from './pages/EventPage'
@@ -12,13 +13,18 @@ import NotFound from './pages/NotFound'
 import TicketLoginPage from './pages/TicketLoginPage'
 
 function App() {
-  const { session } = useAuth()
+  const { session, isLoading } = useAuth()
+  const signedInHome = session?.user.role === 'ADMIN' ? '/admin' : '/dashboard'
+
+  if (isLoading) {
+    return <p className="app-loading">Loading...</p>
+  }
 
   return (
     <Routes>
       <Route element={<RootLayout />}>
-        <Route path="/" element={session ? <Navigate to="/dashboard" replace /> : <Landing />} />
-        <Route path="/login" element={session ? <Navigate to="/dashboard" replace /> : <AuthPage />} />
+        <Route path="/" element={session ? <Navigate to={signedInHome} replace /> : <Landing />} />
+        <Route path="/login" element={session ? <Navigate to={signedInHome} replace /> : <AuthPage />} />
         <Route path="/login-ticket" element={<TicketLoginPage />} />
         <Route path="/events/:eventId" element={<EventPage />} />
 
@@ -26,6 +32,10 @@ function App() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/events/new" element={<AddEventPage />} />
           <Route path="/events/:eventId/edit" element={<EditEventPage />} />
+        </Route>
+
+        <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
+          <Route path="/admin" element={<AdminDashboard />} />
         </Route>
 
         <Route path="*" element={<NotFound />} />

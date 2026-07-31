@@ -4,6 +4,7 @@ import users from "./api/users.js";
 import photos from "./api/photos.js";
 import tickets from "./api/tickets.js";
 import events from "./api/events.js";
+import admin from "./api/admin.js";
 
 const ROOT_DOMAIN = process.env.ROOT_DOMAIN || "localhost";
 
@@ -27,5 +28,6 @@ router.use("/users", users);
 router.use("/photos", photos);
 router.use("/tickets", tickets);
 router.use("/events", events);
+router.use("/admin", admin);
 
 export default router;

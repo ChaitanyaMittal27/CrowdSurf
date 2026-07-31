@@ -37,6 +37,21 @@ const helpers = {
       maxAge: SESSION_TTL * 1000,
     });
   },
+  clear: (res: Response) => {
+    res.clearCookie(JWT_COOKIE_PREFIX, {
+      httpOnly: true,
+      sameSite: "strict",
+      path: "/",
+      domain: isDev ? undefined : ROOT_DOMAIN,
+      secure: isDev ? false : true,
+    });
+    res.clearCookie(REFRESH_COOKIE_PREFIX, {
+      httpOnly: true,
+      sameSite: "strict",
+      path: "/api/auth/refresh",
+      secure: isDev ? false : true,
+    });
+  },
   /**
    * Returns the JWT string from Request Cookie
    *
