@@ -80,6 +80,20 @@ function toAuthResponse(user: AuthUserRecord) {
   };
 }
 
+/**
+ * @openapi
+ *   /register:
+ *     post:
+ *       summary: Registers a new user account.
+ *       responses:
+ *         201:
+ *           description: "returns token and user object"
+ *         400:
+ *           description: "missing required fields or password too short"
+ *         409:
+ *           description: "username or email already in use"
+ */
+
 router.post("/register", async (req, res) => {
   const { name, username, email, password, accountType } = req.body ?? {};
 

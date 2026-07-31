@@ -44,6 +44,15 @@ const publicPhotoSelect = {
   eventId: true,
 } satisfies Prisma.PhotoSelect;
 
+/**
+ * @openapi
+ *   /photos:
+ *     get:
+ *       summary: Lists photos, optionally filtered by event.
+ *       responses:
+ *         200:
+ *           description: "returns an array of photo objects"
+ */
 //use ?eventId=<id> to filter by event
 router.get("/", async (req: Request, res: Response) => {
   let query: Prisma.PhotoFindManyArgs = {
@@ -58,6 +67,19 @@ router.get("/", async (req: Request, res: Response) => {
   res.json(photos);
 });
 
+/**
+ * @openapi
+ *   /photos/{id}:
+ *     get:
+ *       summary: Serves a single photo file by id.
+ *       responses:
+ *         200:
+ *           description: "returns the photo image file"
+ *         404:
+ *           description: "photo not found"
+ *         500:
+ *           description: "failed to read photo file"
+ */
 router.get("/:id", async (req: Request, res: Response) => {
   const photoId = String(req.params.id);
 
@@ -82,6 +104,19 @@ router.get("/:id", async (req: Request, res: Response) => {
   }
 });
 
+/**
+ * @openapi
+ *   /photos/{eventId}:
+ *     post:
+ *       summary: Uploads photos to an event.
+ *       responses:
+ *         200:
+ *           description: "returns the created photo objects"
+ *         400:
+ *           description: "no photos uploaded"
+ *         403:
+ *           description: "no event id provided"
+ */
 router.post("/:eventId", upload, async (req: Request, res: Response) => {
   const eventId = String(req.params.eventId || "");
   if (!eventId) {

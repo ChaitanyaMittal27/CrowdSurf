@@ -16,6 +16,15 @@ const publicUserSelect = {
     createdAt: true,
 } satisfies Prisma.UserSelect;
 
+/**
+ * @openapi
+ *   /users:
+ *     get:
+ *       summary: Lists all users.
+ *       responses:
+ *         200:
+ *           description: "returns an array of public user objects"
+ */
 router.get("/", async (_req, res) => {
     const users = await db.user.findMany({
         select: publicUserSelect,
@@ -24,6 +33,17 @@ router.get("/", async (_req, res) => {
     res.json(users);
 });
 
+/**
+ * @openapi
+ *   /users/{id}:
+ *     get:
+ *       summary: Gets a single user by id.
+ *       responses:
+ *         200:
+ *           description: "returns a public user object"
+ *         404:
+ *           description: "user not found"
+ */
 router.get("/:id", async (req, res) => {
     const user = await db.user.findUnique({
         where: { id: req.params.id },
@@ -36,6 +56,19 @@ router.get("/:id", async (req, res) => {
     res.json(user);
 });
 
+/**
+ * @openapi
+ *   /users:
+ *     post:
+ *       summary: Creates a new user.
+ *       responses:
+ *         201:
+ *           description: "returns the created public user object"
+ *         400:
+ *           description: "missing required fields"
+ *         409:
+ *           description: "username or email already in use"
+ */
 router.post("/", async (req, res) => {
     const { username, email, password, firstName, lastName, displayName } = req.body ?? {};
     if (!username || !email || !password) {

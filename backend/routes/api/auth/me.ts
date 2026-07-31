@@ -5,10 +5,15 @@ import { roleGuard } from "../../../services/auth/middleware.js";
 const router = express.Router();
 
 /**
- * This is an example route to demonstrate manual JWT authentication and authorization.
- *
- * Note: the "roleGuard" middleware that accepts a number of role arguments,
- * If the req.user's role does not match any of these they will be denied.
+ * @openapi
+ *   /me:
+ *     get:
+ *       summary: Returns the authenticated user's session data.
+ *       responses:
+ *         200:
+ *           description: "returns the verified JWT payload for the current user"
+ *         401:
+ *           description: "missing or invalid JWT"
  */
 router.get(
   "/me",
