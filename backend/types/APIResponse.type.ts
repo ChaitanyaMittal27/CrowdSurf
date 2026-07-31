@@ -1,0 +1,1 @@
+export type APIResponse = { error: string } | { message: string } | { data: Object }; 

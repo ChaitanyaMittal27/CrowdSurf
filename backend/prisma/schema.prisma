@@ -35,6 +35,14 @@ model SystemStaff {
 // APP SPACE (Standard Platform Entities)
 // -------------------------------------------------------------------------
 
+//To be included in JWT Payload
+enum Role {
+  ADMIN
+  ORGANIZER
+  USER
+  NONE
+}
+
 // Standard user account, event organizers are also regular Users, no dedicated 
 // organizer accounts
 // This entity has been fully wired
@@ -42,6 +50,7 @@ model User {
   id       String @id @default(uuid()) @db.Uuid
   username String @unique @db.VarChar(50)
   email    String @unique @db.VarChar(255)
+  role     Role   @default(USER)
 
   passwordHash String @map("password_hash") @db.VarChar(255)
 
@@ -60,6 +69,7 @@ model User {
   joinRequests     EventJoinRequest[]
   verifiedTickets  EventTicketVerified[]
   tickets          Ticket[]
+  sessions         Session[]
 
   @@map("users")
 }
@@ -219,4 +229,14 @@ model Like {
 
   @@id([ticketId, photoId])
   @@map("likes")
+}
+
+//Refresh tokens for JWT-based authentication
+//Created by @aubinspitzer on branch aubin-jwt-auth
+model Session {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  secretHash Bytes    @map("secret_hash") @db.ByteA
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
 }

@@ -1,72 +1,82 @@
-import type { ErrorResponse } from '../types/auth'
+import type { ErrorResponse } from "../types/auth";
 
-const API_BASE_URL = getApiBaseUrl()
+const API_BASE_URL = getApiBaseUrl();
 
 function isLocalHost(hostname: string) {
-  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1'
+  return (
+    hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1"
+  );
 }
 
 function isLocalApiUrl(value: string) {
   try {
-    return isLocalHost(new URL(value).hostname)
+    return isLocalHost(new URL(value).hostname);
   } catch {
-    return false
+    return false;
   }
 }
 
 function getApiBaseUrl() {
-  const configuredUrl = import.meta.env.VITE_API_URL
+  const configuredUrl = import.meta.env.VITE_API_URL;
 
-  if (typeof window === 'undefined') {
-    return configuredUrl ?? 'http://localhost:3000'
+  if (typeof window === "undefined") {
+    return configuredUrl ?? "http://localhost:3000";
   }
 
-  const currentHost = window.location.hostname
-  if (configuredUrl && (!isLocalApiUrl(configuredUrl) || isLocalHost(currentHost))) {
-    return configuredUrl
+  const currentHost = window.location.hostname;
+  if (
+    configuredUrl &&
+    (!isLocalApiUrl(configuredUrl) || isLocalHost(currentHost))
+  ) {
+    return configuredUrl;
   }
 
-  return `${window.location.protocol}//${currentHost}:3000`
+  return `${window.location.protocol}//${currentHost}:3000`;
 }
 
 function readErrorMessage(data: unknown) {
-  if (typeof data !== 'object' || data === null || !('error' in data)) {
-    return null
+  if (typeof data !== "object" || data === null || !("error" in data)) {
+    return null;
   }
 
-  const errorResponse = data as ErrorResponse
-  return typeof errorResponse.error === 'string' ? errorResponse.error : null
+  const errorResponse = data as ErrorResponse;
+  return typeof errorResponse.error === "string" ? errorResponse.error : null;
 }
 
 export function apiUrl(path: string) {
-  return new URL(path, API_BASE_URL).toString()
+  return new URL(path, API_BASE_URL).toString();
 }
 
-export async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers)
-  if (typeof init.body === 'string' && !headers.has('Content-Type')) {
-    headers.set('Content-Type', 'application/json')
+export async function requestJson<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (typeof init.body === "string" && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
   }
 
   const response = await fetch(apiUrl(path), {
     ...init,
     headers,
-  })
+  });
 
-  const text = await response.text()
-  let data: unknown = {}
+  const text = await response.text();
+  let data: unknown = {};
 
   if (text) {
     try {
-      data = JSON.parse(text)
+      data = JSON.parse(text);
     } catch {
-      throw new Error('Server returned invalid JSON.')
+      throw new Error("Server returned invalid JSON.");
     }
   }
 
   if (!response.ok) {
-    throw new Error(readErrorMessage(data) ?? `Request failed with status ${response.status}`)
+    throw new Error(
+      readErrorMessage(data) ?? `Request failed with status ${response.status}`,
+    );
   }
 
-  return data as T
+  return data as T;
 }
