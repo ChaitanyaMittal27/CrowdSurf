@@ -2,6 +2,8 @@ import express from "express";
 import bcrypt from "bcryptjs";
 import { Prisma } from "../../app/generated/prisma/client.js";
 import { db } from "../../services/db.js";
+import { validate } from "../../middleware/validate.js";
+import { createUserSchema } from "../../validation/users.schema.js";
 
 const router = express.Router();
 
@@ -69,12 +71,8 @@ router.get("/:id", async (req, res) => {
  *         409:
  *           description: "username or email already in use"
  */
-router.post("/", async (req, res) => {
-    const { username, email, password, firstName, lastName, displayName } = req.body ?? {};
-    if (!username || !email || !password) {
-        res.status(400).json({ error: "username, email, and password are required" });
-        return;
-    }
+router.post("/", validate(createUserSchema), async (req, res) => {
+    const { username, email, password, firstName, lastName, displayName } = req.body;
 
     const passwordHash = await bcrypt.hash(password, 10);
 
