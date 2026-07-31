@@ -4,7 +4,17 @@ import sessions from "../../../services/auth/sessions.js";
 const router = express.Router();
 
 /**
- * Issues any user with a valid refresh token a new JWT access token
+ * @openapi
+ *   /refresh:
+ *     get:
+ *       summary: Issues a new JWT access token from a valid refresh token.
+ *       responses:
+ *         200:
+ *           description: "returns { message: 'Success!' } and sets a new JWT cookie"
+ *         401:
+ *           description: "missing refresh token cookie"
+ *         500:
+ *           description: "invalid or expired refresh token"
  */
 router.get("/refresh", async (req: Request, res: Response) => {
   //Check that the Refresh Token cookie exists

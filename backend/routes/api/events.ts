@@ -19,6 +19,15 @@ const eventSelect = {
   createdAt: true,
 } satisfies Prisma.EventSelect;
 
+/**
+ * @openapi
+ *   /events:
+ *     get:
+ *       summary: Lists all events.
+ *       responses:
+ *         200:
+ *           description: "returns an array of event objects"
+ */
 router.get("/", async (_req, res) => {
   const events = await db.event.findMany({
     select: eventSelect,
@@ -27,6 +36,17 @@ router.get("/", async (_req, res) => {
   res.json(events);
 });
 
+/**
+ * @openapi
+ *   /events/{id}:
+ *     get:
+ *       summary: Gets a single event by id.
+ *       responses:
+ *         200:
+ *           description: "returns an event object"
+ *         404:
+ *           description: "event not found"
+ */
 router.get("/:id", async (req, res) => {
   const event = await db.event.findUnique({
     where: { id: req.params.id },
@@ -39,6 +59,17 @@ router.get("/:id", async (req, res) => {
   res.json(event);
 });
 
+/**
+ * @openapi
+ *   /events:
+ *     post:
+ *       summary: Creates a new event.
+ *       responses:
+ *         201:
+ *           description: "returns the created event object"
+ *         400:
+ *           description: "missing required fields or invalid creatorId"
+ */
 router.post("/", async (req, res) => {
   const {
     creatorId,
@@ -85,6 +116,17 @@ router.post("/", async (req, res) => {
   }
 });
 
+/**
+ * @openapi
+ *   /events/{id}:
+ *     patch:
+ *       summary: Updates an event's fields.
+ *       responses:
+ *         200:
+ *           description: "returns the updated event object"
+ *         404:
+ *           description: "event not found"
+ */
 router.patch("/:id", async (req, res) => {
   const { title, description, startTime, endTime } = req.body ?? {};
 
@@ -110,6 +152,17 @@ router.patch("/:id", async (req, res) => {
   res.json(updated);
 });
 
+/**
+ * @openapi
+ *   /events/{id}:
+ *     delete:
+ *       summary: Deletes an event.
+ *       responses:
+ *         204:
+ *           description: "event deleted"
+ *         404:
+ *           description: "event not found"
+ */
 router.delete("/:id", async (req, res) => {
   const event = await db.event.findUnique({
     where: { id: req.params.id },
