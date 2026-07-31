@@ -11,8 +11,8 @@
     "prisma:generate": "prisma generate",
     "prisma:seed": "tsx prisma/seed.ts",
     "postinstall": "npm run prisma:generate",
-    "test": "tsx --test \"tests/**/*.test.ts\"",
-    "test:coverage": "tsx --test --experimental-test-coverage \"tests/**/*.test.ts\"",
+    "test": "tsx --test --test-concurrency=1 \"tests/**/*.test.ts\"",
+    "test:coverage": "tsx --test --test-concurrency=1 --experimental-test-coverage \"tests/**/*.test.ts\"",
     "build": "npx tsc --outDir ./dist"
   },
   "devDependencies": {

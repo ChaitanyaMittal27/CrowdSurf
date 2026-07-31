@@ -1,13 +1,9 @@
 import request from "supertest";
-import type { Express } from "express";
+import type { Server } from "node:http";
 
 let counter = 0;
 
-/**
- * Registers a fresh user and returns a supertest agent that carries the
- * resulting auth cookies on every subsequent request, plus the user payload.
- */
-export async function registerAndLogin(app: Express, overrides: Record<string, unknown> = {}) {
+export async function registerAndLogin(app: Server, overrides: Record<string, unknown> = {}) {
   counter += 1;
   const registration = {
     name: "Test User",
