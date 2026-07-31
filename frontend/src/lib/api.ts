@@ -60,6 +60,7 @@ export async function requestJson<T>(
     credentials: "include",
     ...init,
     headers,
+    credentials: "include",
   });
 
   const text = await response.text();

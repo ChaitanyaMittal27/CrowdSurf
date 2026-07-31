@@ -12,8 +12,8 @@ import { SESSION_TTL } from "./sessions.js";
 import jwt from "./jwt.js";
 import { isDev } from "../../app.js";
 
-const JWT_COOKIE_PREFIX = process.env.JWT_COOKIE_PREFIX || "auth-token";
-const REFRESH_COOKIE_PREFIX =
+export const JWT_COOKIE_PREFIX = process.env.JWT_COOKIE_PREFIX || "auth-token";
+export const REFRESH_COOKIE_PREFIX =
   process.env.REFRESH_COOKIE_PREFIX || "__Host_refresh-token";
 const ROOT_DOMAIN = process.env.ROOT_DOMAIN || "localhost";
 
