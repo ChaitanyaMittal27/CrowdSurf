@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router";
 import { requestJson, apiUrl } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 
@@ -21,6 +22,7 @@ interface UploaderProps {
 function Uploader({ eventId }: UploaderProps) {
   const PLACEHOLDER_TICKET_NUM: number = Math.round(Math.random() * 1000);
   const { session } = useAuth();
+  const navigate = useNavigate();
 
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -122,7 +124,21 @@ function Uploader({ eventId }: UploaderProps) {
     <div>
       <h1>Photos</h1>
       {error && <p>Error: {error}</p>}
-      <form onSubmit={(e) => { e.preventDefault(); void handleSubmit(); }}>
+      <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1rem" }}>
+        <button
+          type="button"
+          className="button button-secondary"
+          onClick={() => void navigate(`/events/${eventId}/photo-map`)}
+        >
+          View Photo Location Map
+        </button>
+      </div>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void handleSubmit();
+        }}
+      >
         <input
           type="file"
           multiple
@@ -164,6 +180,10 @@ function Uploader({ eventId }: UploaderProps) {
                 className="small-photo"
                 src={apiUrl(`/api/photos/${photo.id}`)}
                 alt=""
+                style={{ cursor: "pointer" }}
+                onClick={() =>
+                  void navigate(`/events/${eventId}/photos/${photo.id}`)
+                }
               />
               <div
                 style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}
