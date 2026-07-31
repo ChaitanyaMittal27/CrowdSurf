@@ -86,6 +86,13 @@ function Dashboard() {
               ? "Verified organization"
               : "Standard user"}
           </p>
+          <Link
+            to="/tickets"
+            className="button button-primary"
+            style={{ marginTop: "0.75rem", display: "inline-block" }}
+          >
+            My Tickets
+          </Link>
         </article>
 
         {error && <p className="form-message form-message-error">{error}</p>}

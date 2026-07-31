@@ -13,9 +13,10 @@ function TicketLoginPage() {
     setError(null);
 
     try {
-      const ticket = await requestJson<{ eventId: string }>(
+      const ticket = await requestJson<{ id: string; eventId: string }>(
         `/api/tickets/${ticketId.trim()}`,
       );
+      sessionStorage.setItem(`crowdsurf-ticket-${ticket.eventId}`, ticket.id);
       navigate(`/events/${ticket.eventId}`);
     } catch {
       setError("Ticket not found. Please check your ticket ID and try again.");
