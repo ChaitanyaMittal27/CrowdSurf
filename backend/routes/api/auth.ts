@@ -207,7 +207,7 @@ router.post("/login", async (req: Request, res: Response<APIResponse>) => {
   const refreshToken = await sessions.create(user);
   authCookies.setRefresh(res, refreshToken);
 
-  res.status(200).json(toAuthResponse(user))
+  res.status(200).json({ data: toAuthResponse(user) });
 });
 
 export default router;
