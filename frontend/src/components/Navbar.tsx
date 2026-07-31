@@ -17,6 +17,11 @@ function Navbar() {
             <Link to="/dashboard" className="nav-link">
               Dashboard
             </Link>
+            {session.user.role === 'ADMIN' && (
+              <Link to="/admin" className="nav-link">
+                Admin
+              </Link>
+            )}
             <button type="button" className="button-logout" onClick={logout}>
               Logout
             </button>

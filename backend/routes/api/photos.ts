@@ -43,8 +43,20 @@ const publicPhotoSelect = {
   createdAt: true,
   ticketId: true,
   eventId: true,
+  averageGuessLocation: {
+    select: { coordAvgX: true, coordAvgY: true },
+  },
 } satisfies Prisma.PhotoSelect;
 
+const createPhotoSelect = {
+  id: true,
+  url: true,
+  coordAggX: true,
+  coordAggY: true,
+  createdAt: true,
+  ticketId: true,
+  eventId: true,
+} satisfies Prisma.PhotoSelect;
 /**
  * @openapi
  *   /photos:
@@ -162,9 +174,9 @@ router.post("/:eventId", upload, async (req: Request, res: Response) => {
   });
   const uploads = await db.photo.createManyAndReturn({
     data: dbQueue,
-    select: publicPhotoSelect,
+    select: createPhotoSelect,
   });
-  res.json(uploads);
+  res.json(uploads.map((p) => ({ ...p, averageGuessLocation: null })));
 });
 
 export default router;

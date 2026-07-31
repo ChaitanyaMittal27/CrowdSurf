@@ -7,12 +7,13 @@
   "type": "module",
   "main": "server.ts",
   "scripts": {
-    "dev": "npm run prisma:generate && tsx watch server.ts",
+    "dev": "prisma generate --generator client && tsx watch server.ts",
     "prisma:generate": "prisma generate",
     "prisma:seed": "tsx prisma/seed.ts",
     "postinstall": "npm run prisma:generate",
-    "test": "tsx --test --test-concurrency=1 \"tests/**/*.test.ts\"",
-    "test:coverage": "tsx --test --test-concurrency=1 --experimental-test-coverage \"tests/**/*.test.ts\""
+    "test": "tsx --test \"tests/**/*.test.ts\"",
+    "test:coverage": "tsx --test --experimental-test-coverage \"tests/**/*.test.ts\"",
+    "build": "npx tsc --outDir ./dist"
   },
   "devDependencies": {
     "@mermaid-js/mermaid-cli": "^11.16.0",
@@ -27,11 +28,13 @@
     "@types/node": "^26.1.1",
     "@types/nodemailer": "^8.0.1",
     "@types/pg": "^8.20.0",
+    "@types/socket.io": "^3.0.1",
     "@types/supertest": "^7.2.1",
     "@types/swagger-jsdoc": "^6.0.4",
     "@types/swagger-ui-express": "^4.1.8",
     "prisma-erd-generator": "^2.4.4",
     "puppeteer": "^25.4.0",
+    "cookie": "^2.0.1",
     "supertest": "^7.2.2",
     "tsx": "^4.23.0",
     "typescript": "^7.0.2"
@@ -51,6 +54,7 @@
     "nodemailer": "^9.0.3",
     "pg": "^8.22.0",
     "prisma": "^7.8.0",
+    "socket.io": "^4.8.3",
     "swagger-jsdoc": "^6.3.0",
     "swagger-ui-express": "^5.0.1"
   }

@@ -57,8 +57,10 @@ export async function requestJson<T>(
   }
 
   const response = await fetch(apiUrl(path), {
+    credentials: "include",
     ...init,
     headers,
+    credentials: "include",
   });
 
   const text = await response.text();

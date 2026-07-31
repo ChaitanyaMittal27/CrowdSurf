@@ -13,6 +13,7 @@
 import "dotenv/config";
 import nodemailer, { type Transporter } from "nodemailer";
 import type SMTPTransport from "nodemailer/lib/smtp-transport/index.js";
+import { db } from "./db.js";
 
 const SMTP_HOST = process.env.SMTP_HOST;
 const SMTP_PORT = process.env.SMTP_PORT;
@@ -70,6 +71,16 @@ async function createEmailTransport(): Promise<Transporter> {
 
 function logPrefix(): string {
   return testMode ? "Mailer (Test Mode) >" : "Mailer >";
+}
+
+/**
+ * Returns all users with the ADMIN role, e.g. as recipients for signup notifications.
+ */
+export async function getAdminRecipients() {
+  return db.user.findMany({
+    where: { role: "ADMIN" },
+    select: { email: true, username: true },
+  });
 }
 
 const helpers = {

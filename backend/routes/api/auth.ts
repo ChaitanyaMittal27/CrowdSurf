@@ -6,6 +6,7 @@ import type { APIResponse } from "../../types/APIResponse.type.js";
 import authCookies from "../../services/auth/cookies.js";
 import jwt from "../../services/auth/jwt.js";
 import sessions from "../../services/auth/sessions.js";
+import mailer, { getAdminRecipients } from "../../services/mailer.js";
 import me from "./auth/me.js";
 import refresh from "./auth/refresh.js";
 import { validate } from "../../middleware/validate.js";
@@ -76,11 +77,17 @@ function toAuthResponse(user: AuthUserRecord) {
       username: user.username,
       email: user.email,
       name: getUserName(user),
+      role: user.role,
       isVerifiedOrganization: user.isVerifiedOrganization,
       createdAt: user.createdAt,
     },
   };
 }
+
+router.post("/logout", (_req, res) => {
+  authCookies.clear(res);
+  res.status(200).json({ message: "Logged out" });
+});
 
 /**
  * @openapi
@@ -120,6 +127,34 @@ router.post("/register", validate(registerSchema), async (req, res) => {
 
     const refreshToken = await sessions.create(user);
     authCookies.setRefresh(res, refreshToken);
+
+    try {
+      await mailer.send({
+        to: user.email,
+        subject: "Welcome to CrowdSurf",
+        text: `Hi ${user.username},\n\nWelcome to CrowdSurf! Your account has been created successfully.\n\n- The CrowdSurf team`,
+      });
+    } catch (mailErr) {
+      console.error("Failed to send welcome email:", mailErr);
+    }
+
+    try {
+      const admins = await getAdminRecipients();
+      // Temporary — sends to the first admin found to conserve limited email sending
+      // credits. Replace with a designated alerts address/distribution once one exists.
+      const [admin] = admins;
+      if (admin) {
+        await mailer.send({
+          to: admin.email,
+          subject: `New CrowdSurf signup: ${user.username}`,
+          text: `Username: ${user.username}\nEmail: ${user.email}\nSigned up at: ${user.createdAt.toISOString()}`,
+        });
+      } else {
+        console.log("No admin found — skipping signup notification email.");
+      }
+    } catch (mailErr) {
+      console.error("Failed to send admin signup notification email:", mailErr);
+    }
 
     res.status(201).json({ data: toAuthResponse(user) });
   } catch (err) {
