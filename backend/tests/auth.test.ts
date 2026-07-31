@@ -75,8 +75,8 @@ describe("Authentication and admin authorization", () => {
       .send(userCredentials)
       .expect(200);
 
-    assert.equal(response.body.user.username, userCredentials.identifier);
-    assert.equal(response.body.user.role, "USER");
+    assert.equal(response.body.data.user.username, userCredentials.identifier);
+    assert.equal(response.body.data.user.role, "USER");
     assert.match(String(response.headers["set-cookie"]), /auth-token=/);
   });
 

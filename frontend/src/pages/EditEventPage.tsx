@@ -277,8 +277,7 @@ function EditEventPage() {
                   <span style={{ flex: 1 }}>
                     <strong>{ticket.id}</strong>
                     <span className="muted">
-                      {" "}
-                      · {new Date(ticket.createdAt).toLocaleString()}
+                      {new Date(ticket.createdAt).toLocaleString()}
                     </span>
                   </span>
                   <button

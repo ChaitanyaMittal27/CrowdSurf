@@ -49,19 +49,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   async function login(values: LoginFormValues) {
-    const nextSession = await requestJson<AuthResponse>("/api/auth/login", {
+    const res = await requestJson<{ data: AuthResponse }>("/api/auth/login", {
       method: "POST",
       body: JSON.stringify(values),
     });
-    setSession(nextSession);
+    setSession(res.data);
   }
 
   async function register(values: RegisterFormValues) {
-    const nextSession = await requestJson<AuthResponse>("/api/auth/register", {
+    const res = await requestJson<{ data: AuthResponse }>("/api/auth/register", {
       method: "POST",
       body: JSON.stringify(values),
     });
-    setSession(nextSession);
+    setSession(res.data);
   }
 
   function logout() {

@@ -11,6 +11,7 @@ import EventPage from './pages/EventPage'
 import Landing from './pages/Landing'
 import NotFound from './pages/NotFound'
 import TicketLoginPage from './pages/TicketLoginPage'
+import UserTicketsPage from './pages/UserTicketsPage'
 
 function App() {
   const { session, isLoading } = useAuth()
@@ -32,6 +33,7 @@ function App() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/events/new" element={<AddEventPage />} />
           <Route path="/events/:eventId/edit" element={<EditEventPage />} />
+          <Route path="/tickets" element={<UserTicketsPage />} />
         </Route>
 
         <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>

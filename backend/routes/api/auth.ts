@@ -147,7 +147,7 @@ router.post("/register", async (req, res) => {
     const refreshToken = await sessions.create(user);
     authCookies.setRefresh(res, refreshToken);
 
-    res.status(201).json(toAuthResponse(user));
+    res.status(201).json({ data: toAuthResponse(user) });
   } catch (err) {
     if (
       err instanceof Prisma.PrismaClientKnownRequestError &&
@@ -226,7 +226,7 @@ router.post("/login", async (req: Request, res: Response) => {
   const refreshToken = await sessions.create(user);
   authCookies.setRefresh(res, refreshToken);
 
-  res.status(200).json(toAuthResponse(user));
+  res.status(200).json({ data: toAuthResponse(user) });
 });
 
 export default router;
