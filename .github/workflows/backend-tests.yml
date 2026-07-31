@@ -1,0 +1,55 @@
+name: Backend tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: crowdsurf
+          POSTGRES_PASSWORD: changeme
+          POSTGRES_DB: crowdsurf
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U crowdsurf -d crowdsurf"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://crowdsurf:changeme@localhost:5432/crowdsurf?schema=public
+      ENVIRONMENT: development
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - run: npm ci
+
+      - name: Generate JWT keypair
+        run: |
+          mkdir -p keys
+          openssl ecparam -name prime256v1 -genkey -noout -out keys/privkey.pem
+          openssl pkey -in keys/privkey.pem -pubout -out keys/pubkey.pem
+
+      - run: npx prisma migrate deploy
+
+      - run: npm test

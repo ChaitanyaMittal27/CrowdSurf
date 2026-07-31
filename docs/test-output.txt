@@ -1,0 +1,417 @@
+
+> crowdsurf-backend@1.0.0 test
+> tsx --test --test-concurrency=1 "tests/**/*.test.ts"
+
+TAP version 13
+# Enabling CORS (w/ credentials) for: http://localhost:5173
+# database connected
+# Subtest: Auth
+    # Subtest: POST /api/auth/register
+        # Subtest: registers a new user and returns a token
+        ok 1 - registers a new user and returns a token
+          ---
+          duration_ms: 605.1869
+          ...
+        # Subtest: rejects registration with missing fields
+        ok 2 - rejects registration with missing fields
+          ---
+          duration_ms: 85.3664
+          ...
+        # Subtest: rejects a password shorter than 8 characters
+        ok 3 - rejects a password shorter than 8 characters
+          ---
+          duration_ms: 89.8797
+          ...
+        # Subtest: rejects a duplicate username or email
+        ok 4 - rejects a duplicate username or email
+          ---
+          duration_ms: 344.088
+          ...
+        1..4
+    ok 1 - POST /api/auth/register
+      ---
+      duration_ms: 1126.1737
+      type: 'suite'
+      ...
+    # Subtest: POST /api/auth/login
+        # Subtest: logs in with a valid username and password
+        ok 1 - logs in with a valid username and password
+          ---
+          duration_ms: 299.2119
+          ...
+        # Subtest: logs in with a valid email and password
+        ok 2 - logs in with a valid email and password
+          ---
+          duration_ms: 281.1631
+          ...
+        # Subtest: rejects an incorrect password
+        ok 3 - rejects an incorrect password
+          ---
+          duration_ms: 285.5463
+          ...
+        # Subtest: rejects an unknown identifier
+        ok 4 - rejects an unknown identifier
+          ---
+          duration_ms: 152.7738
+          ...
+        # Subtest: rejects a login with an empty identifier and password
+        ok 5 - rejects a login with an empty identifier and password
+          ---
+          duration_ms: 184.552
+          ...
+        1..5
+    ok 2 - POST /api/auth/login
+      ---
+      duration_ms: 1204.1569
+      type: 'suite'
+      ...
+    1..2
+ok 1 - Auth
+  ---
+  duration_ms: 2333.3593
+  type: 'suite'
+  ...
+# Enabling CORS (w/ credentials) for: http://localhost:5173
+# database connected
+# Subtest: Events
+    # Subtest: POST /api/events
+        # Subtest: rejects an unauthenticated request
+        ok 1 - rejects an unauthenticated request
+          ---
+          duration_ms: 610.7702
+          ...
+        # Subtest: creates an event and makes the creator its leader
+        ok 2 - creates an event and makes the creator its leader
+          ---
+          duration_ms: 520.3704
+          ...
+        1..2
+    ok 1 - POST /api/events
+      ---
+      duration_ms: 1132.7504
+      type: 'suite'
+      ...
+    # Subtest: POST /api/events/:id/join
+        # Subtest: lets anyone join a public event without a code
+        ok 1 - lets anyone join a public event without a code
+          ---
+          duration_ms: 248.8245
+          ...
+        # Subtest: rejects joining a private event with a missing/wrong invite code
+        ok 2 - rejects joining a private event with a missing/wrong invite code
+          ---
+          duration_ms: 265.3707
+          ...
+        # Subtest: lets a user join a private event with the correct invite code
+        ok 3 - lets a user join a private event with the correct invite code
+          ---
+          duration_ms: 244.0683
+          ...
+        1..3
+    ok 2 - POST /api/events/:id/join
+      ---
+      duration_ms: 758.6208
+      type: 'suite'
+      ...
+    # Subtest: DELETE /api/events/:id/join
+        # Subtest: lets a participant leave an event
+        ok 1 - lets a participant leave an event
+          ---
+          duration_ms: 250.6562
+          ...
+        # Subtest: rejects the event leader trying to leave (400)
+        ok 2 - rejects the event leader trying to leave (400)
+          ---
+          duration_ms: 168.5917
+          ...
+        # Subtest: rejects leaving an event you never joined (404)
+        ok 3 - rejects leaving an event you never joined (404)
+          ---
+          duration_ms: 263.1518
+          ...
+        1..3
+    ok 3 - DELETE /api/events/:id/join
+      ---
+      duration_ms: 682.9197
+      type: 'suite'
+      ...
+    # Subtest: Approval join method
+        # Subtest: lets a user request to join, and the leader approve it
+        ok 1 - lets a user request to join, and the leader approve it
+          ---
+          duration_ms: 291.249
+          ...
+        # Subtest: lets the leader deny a join request
+        ok 2 - lets the leader deny a join request
+          ---
+          duration_ms: 267.777
+          ...
+        # Subtest: rejects a non-leader trying to approve a join request (403)
+        ok 3 - rejects a non-leader trying to approve a join request (403)
+          ---
+          duration_ms: 388.6665
+          ...
+        1..3
+    ok 4 - Approval join method
+      ---
+      duration_ms: 947.9334
+      type: 'suite'
+      ...
+    # Subtest: PATCH /api/events/:id
+        # Subtest: allows the event leader to edit the event
+        ok 1 - allows the event leader to edit the event
+          ---
+          duration_ms: 2212.9953
+          ...
+        # Subtest: rejects a non-member trying to edit the event (403)
+        ok 2 - rejects a non-member trying to edit the event (403)
+          ---
+          duration_ms: 538.5097
+          ...
+        1..2
+    ok 5 - PATCH /api/events/:id
+      ---
+      duration_ms: 2751.8588
+      type: 'suite'
+      ...
+    # Subtest: DELETE /api/events/:id
+        # Subtest: allows the event leader to delete the event
+        ok 1 - allows the event leader to delete the event
+          ---
+          duration_ms: 264.7896
+          ...
+        # Subtest: rejects a non-member trying to delete the event (403)
+        ok 2 - rejects a non-member trying to delete the event (403)
+          ---
+          duration_ms: 362.9702
+          ...
+        1..2
+    ok 6 - DELETE /api/events/:id
+      ---
+      duration_ms: 627.9768
+      type: 'suite'
+      ...
+    1..6
+ok 2 - Events
+  ---
+  duration_ms: 6905.4887
+  type: 'suite'
+  ...
+# Enabling CORS (w/ credentials) for: http://localhost:5173
+# database connected
+# Subtest: Likes
+    # Subtest: POST /api/likes
+        # Subtest: creates a like when the ticket and photo belong to the same event
+        ok 1 - creates a like when the ticket and photo belong to the same event
+          ---
+          duration_ms: 639.3341
+          ...
+        # Subtest: rejects a ticket/photo pair from different events
+        ok 2 - rejects a ticket/photo pair from different events
+          ---
+          duration_ms: 307.6085
+          ...
+        # Subtest: rejects a duplicate like (409)
+        ok 3 - rejects a duplicate like (409)
+          ---
+          duration_ms: 225.7948
+          ...
+        1..3
+    ok 1 - POST /api/likes
+      ---
+      duration_ms: 1173.9762
+      type: 'suite'
+      ...
+    # Subtest: DELETE /api/likes/:ticketId/:photoId
+        # Subtest: removes an existing like
+        ok 1 - removes an existing like
+          ---
+          duration_ms: 325.4946
+          ...
+        # Subtest: returns 404 for a like that doesn't exist
+        ok 2 - returns 404 for a like that doesn't exist
+          ---
+          duration_ms: 218.2075
+          ...
+        1..2
+    ok 2 - DELETE /api/likes/:ticketId/:photoId
+      ---
+      duration_ms: 544.286
+      type: 'suite'
+      ...
+    1..2
+ok 3 - Likes
+  ---
+  duration_ms: 1720.9785
+  type: 'suite'
+  ...
+# Enabling CORS (w/ credentials) for: http://localhost:5173
+# database connected
+# Subtest: Photos
+    # Subtest: POST /api/photos/:eventId
+        # Subtest: rejects an upload with no ticket from a non-organizer
+        ok 1 - rejects an upload with no ticket from a non-organizer
+          ---
+          duration_ms: 633.1714
+          ...
+        # Subtest: lets the organizer upload without a ticket
+        ok 2 - lets the organizer upload without a ticket
+          ---
+          duration_ms: 188.5822
+          ...
+        # Subtest: lets a ticket holder upload with a valid ticket for that event
+        ok 3 - lets a ticket holder upload with a valid ticket for that event
+          ---
+          duration_ms: 282.1982
+          ...
+        # Subtest: rejects a ticket that belongs to a different event
+        ok 4 - rejects a ticket that belongs to a different event
+          ---
+          duration_ms: 338.7119
+          ...
+        1..4
+    ok 1 - POST /api/photos/:eventId
+      ---
+      duration_ms: 1443.8655
+      type: 'suite'
+      ...
+    1..1
+ok 4 - Photos
+  ---
+  duration_ms: 1446.2969
+  type: 'suite'
+  ...
+# Enabling CORS (w/ credentials) for: http://localhost:5173
+# database connected
+# Subtest: Tickets
+    # Subtest: POST /api/tickets
+        # Subtest: rejects an unauthenticated request
+        ok 1 - rejects an unauthenticated request
+          ---
+          duration_ms: 511.0834
+          ...
+        # Subtest: rejects a non-organizer trying to create a ticket (403)
+        ok 2 - rejects a non-organizer trying to create a ticket (403)
+          ---
+          duration_ms: 331.4241
+          ...
+        # Subtest: lets the organizer create a ticket
+        ok 3 - lets the organizer create a ticket
+          ---
+          duration_ms: 182.0864
+          ...
+        1..3
+    ok 1 - POST /api/tickets
+      ---
+      duration_ms: 1025.5559
+      type: 'suite'
+      ...
+    # Subtest: PATCH /api/tickets/:id
+        # Subtest: claims an unassigned ticket for the caller's own account, ignoring body.userId
+        ok 1 - claims an unassigned ticket for the caller's own account, ignoring body.userId
+          ---
+          duration_ms: 363.0923
+          ...
+        # Subtest: rejects claiming an already-assigned ticket (409)
+        ok 2 - rejects claiming an already-assigned ticket (409)
+          ---
+          duration_ms: 337.846
+          ...
+        1..2
+    ok 2 - PATCH /api/tickets/:id
+      ---
+      duration_ms: 701.1908
+      type: 'suite'
+      ...
+    # Subtest: DELETE /api/tickets/:id
+        # Subtest: lets the organizer delete a ticket
+        ok 1 - lets the organizer delete a ticket
+          ---
+          duration_ms: 190.3112
+          ...
+        # Subtest: rejects a non-organizer trying to delete a ticket (403)
+        ok 2 - rejects a non-organizer trying to delete a ticket (403)
+          ---
+          duration_ms: 284.9168
+          ...
+        1..2
+    ok 3 - DELETE /api/tickets/:id
+      ---
+      duration_ms: 475.741
+      type: 'suite'
+      ...
+    1..3
+ok 5 - Tickets
+  ---
+  duration_ms: 2205.302
+  type: 'suite'
+  ...
+# Enabling CORS (w/ credentials) for: http://localhost:5173
+# database connected
+# Subtest: Users
+    # Subtest: GET /api/users
+        # Subtest: lists public user fields without exposing the password hash
+        ok 1 - lists public user fields without exposing the password hash
+          ---
+          duration_ms: 2593.1983
+          ...
+        1..1
+    ok 1 - GET /api/users
+      ---
+      duration_ms: 2594.1383
+      type: 'suite'
+      ...
+    # Subtest: GET /api/users/:id
+        # Subtest: returns a single user by id
+        ok 1 - returns a single user by id
+          ---
+          duration_ms: 197.7453
+          ...
+        # Subtest: returns 404 for an unknown id
+        ok 2 - returns 404 for an unknown id
+          ---
+          duration_ms: 91.8813
+          ...
+        1..2
+    ok 2 - GET /api/users/:id
+      ---
+      duration_ms: 290.1391
+      type: 'suite'
+      ...
+    # Subtest: POST /api/users
+        # Subtest: creates a user
+        ok 1 - creates a user
+          ---
+          duration_ms: 119.4987
+          ...
+        # Subtest: rejects missing required fields
+        ok 2 - rejects missing required fields
+          ---
+          duration_ms: 42.1229
+          ...
+        # Subtest: rejects a duplicate username or email (409)
+        ok 3 - rejects a duplicate username or email (409)
+          ---
+          duration_ms: 282.6014
+          ...
+        1..3
+    ok 3 - POST /api/users
+      ---
+      duration_ms: 444.6615
+      type: 'suite'
+      ...
+    1..3
+ok 6 - Users
+  ---
+  duration_ms: 3331.1717
+  type: 'suite'
+  ...
+1..6
+# tests 46
+# suites 23
+# pass 46
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 27720.7362

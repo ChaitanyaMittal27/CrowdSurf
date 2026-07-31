@@ -19,7 +19,6 @@ interface UploaderProps {
 }
 
 function Uploader({ eventId }: UploaderProps) {
-  const PLACEHOLDER_TICKET_NUM: number = Math.round(Math.random() * 1000);
   const { session } = useAuth();
 
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -105,8 +104,11 @@ function Uploader({ eventId }: UploaderProps) {
     });
 
     try {
+      const query = activeTicketId
+        ? `?ticketId=${encodeURIComponent(activeTicketId)}`
+        : "";
       const newPhotos = await requestJson<Photo[]>(
-        `/api/photos/${eventId}?ticketNum=${PLACEHOLDER_TICKET_NUM}`,
+        `/api/photos/${eventId}${query}`,
         {
           method: "POST",
           body: data,

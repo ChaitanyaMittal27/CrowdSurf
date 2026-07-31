@@ -7,6 +7,7 @@ import { db } from "../../services/db.js";
 import path from "node:path";
 import multer, { diskStorage } from "multer";
 import { url } from "node:inspector";
+import { isEventLeader } from "../../services/eventMembership.js";
 import type {
   PhotoCreateManyAndReturnArgs,
   PhotoCreateManyInput,
@@ -129,8 +130,21 @@ router.post("/:eventId", upload, async (req: Request, res: Response) => {
     return res.status(403).json({ error: "No event ID provided" });
   }
 
-  //Later this should probably be stored in the session
   const ticketId = String(req.query.ticketId || "") || null;
+
+  if (ticketId) {
+    const ticket = await db.ticket.findUnique({
+      where: { id: ticketId },
+      select: { eventId: true },
+    });
+    if (!ticket || ticket.eventId !== eventId) {
+      return res.status(400).json({ error: "ticketId is not valid for this event" });
+    }
+  } else if (!req.user || !(await isEventLeader(eventId, req.user.sub))) {
+    return res.status(401).json({
+      error: "A valid ticketId is required, or you must be an organizer of this event",
+    });
+  }
 
   const files = req.files as Express.Multer.File[];
   if (!files || files.length === 0) {

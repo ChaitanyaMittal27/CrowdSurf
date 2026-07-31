@@ -27,6 +27,22 @@ router.get("/", async (req, res) => {
 
 router.post("/", validate(createLikeSchema), async (req, res) => {
   const { ticketId, photoId } = req.body;
+
+  const [ticket, photo] = await Promise.all([
+    db.ticket.findUnique({ where: { id: ticketId }, select: { eventId: true } }),
+    db.photo.findUnique({ where: { id: photoId }, select: { eventId: true } }),
+  ]);
+
+  if (!ticket || !photo) {
+    res.status(400).json({ error: "ticketId or photoId does not exist" });
+    return;
+  }
+
+  if (ticket.eventId !== photo.eventId) {
+    res.status(400).json({ error: "ticketId and photoId belong to different events" });
+    return;
+  }
+
   try {
     const like = await db.like.create({
       data: { ticketId, photoId },
@@ -34,15 +50,9 @@ router.post("/", validate(createLikeSchema), async (req, res) => {
     });
     res.status(201).json(like);
   } catch (err) {
-    if (err instanceof Prisma.PrismaClientKnownRequestError) {
-      if (err.code === "P2002") {
-        res.status(409).json({ error: "Already liked" });
-        return;
-      }
-      if (err.code === "P2003") {
-        res.status(400).json({ error: "ticketId or photoId does not exist" });
-        return;
-      }
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      res.status(409).json({ error: "Already liked" });
+      return;
     }
     throw err;
   }
