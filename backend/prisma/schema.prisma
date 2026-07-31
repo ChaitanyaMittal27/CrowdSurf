@@ -98,7 +98,9 @@ model Photo {
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  likes Like[]
+  likes                Like[]
+  guessLocations       GuessLocation[]
+  averageGuessLocation AverageGuessLocation?
 
   @@map("photos")
 }
@@ -218,8 +220,9 @@ model Ticket {
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  photos Photo[]
-  likes  Like[]
+  photos         Photo[]
+  likes          Like[]
+  guessLocations GuessLocation[]
 
   @@map("tickets")
 }
@@ -245,4 +248,35 @@ model Session {
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   secretHash Bytes    @map("secret_hash") @db.ByteA
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+}
+
+model GuessLocation {
+  id String @id @default(uuid()) @db.Uuid
+
+  ticketId String @map("ticket_id") @db.Uuid
+  ticket   Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  photoId String @map("photo_id") @db.Uuid
+  photo   Photo  @relation(fields: [photoId], references: [id], onDelete: Cascade)
+
+  coordX Float @map("coord_x") @db.Real
+  coordY Float @map("coord_y") @db.Real
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  // One guess per ticket per photo
+  @@unique([ticketId, photoId])
+  @@map("guess_locations")
+}
+
+model AverageGuessLocation {
+  photoId String @id @map("photo_id") @db.Uuid
+  photo   Photo  @relation(fields: [photoId], references: [id], onDelete: Cascade)
+
+  coordAvgX Float @map("coord_avg_x") @db.Real
+  coordAvgY Float @map("coord_avg_y") @db.Real
+
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("average_guess_locations")
 }

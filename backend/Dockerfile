@@ -6,7 +6,7 @@ COPY package.json package-lock.json ./
 RUN npm install --ignore-scripts
 
 COPY . .
-RUN npm run prisma:generate
+RUN npx prisma generate --generator client
 
 EXPOSE 3000
 
