@@ -27,11 +27,13 @@
     "@types/node": "^26.1.1",
     "@types/nodemailer": "^8.0.1",
     "@types/pg": "^8.20.0",
+    "@types/socket.io": "^3.0.1",
     "@types/supertest": "^7.2.1",
     "@types/swagger-jsdoc": "^6.0.4",
     "@types/swagger-ui-express": "^4.1.8",
     "prisma-erd-generator": "^2.4.4",
     "puppeteer": "^25.4.0",
+    "cookie": "^2.0.1",
     "supertest": "^7.2.2",
     "tsx": "^4.23.0",
     "typescript": "^7.0.2"
@@ -51,6 +53,7 @@
     "nodemailer": "^9.0.3",
     "pg": "^8.22.0",
     "prisma": "^7.8.0",
+    "socket.io": "^4.8.3",
     "swagger-jsdoc": "^6.3.0",
     "swagger-ui-express": "^5.0.1"
   }

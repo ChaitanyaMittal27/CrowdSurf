@@ -10,36 +10,41 @@ import EventPage from "./pages/EventPage";
 import Landing from "./pages/Landing";
 import NotFound from "./pages/NotFound";
 import TicketLoginPage from "./pages/TicketLoginPage";
+import { SocketContextProvider } from "./context/SocketContext";
 import UserTicketsPage from "./pages/UserTicketsPage";
 
 function App() {
   const { session } = useAuth();
 
   return (
-    <Routes>
-      <Route element={<RootLayout />}>
-        <Route
-          path="/"
-          element={session ? <Navigate to="/dashboard" replace /> : <Landing />}
-        />
-        <Route
-          path="/login"
-          element={
-            session ? <Navigate to="/dashboard" replace /> : <AuthPage />
-          }
-        />
-        <Route path="/login-ticket" element={<TicketLoginPage />} />
-        <Route path="/events/:eventId" element={<EventPage />} />
+    <SocketContextProvider>
+      <Routes>
+        <Route element={<RootLayout />}>
+          <Route
+            path="/"
+            element={
+              session ? <Navigate to="/dashboard" replace /> : <Landing />
+            }
+          />
+          <Route
+            path="/login"
+            element={
+              session ? <Navigate to="/dashboard" replace /> : <AuthPage />
+            }
+          />
+          <Route path="/login-ticket" element={<TicketLoginPage />} />
+          <Route path="/events/:eventId" element={<EventPage />} />
 
-        <Route element={<ProtectedRoute />}>
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/events/new" element={<AddEventPage />} />
-          <Route path="/events/:eventId/edit" element={<EditEventPage />} />
-          <Route path="/tickets" element={<UserTicketsPage />} />
-          <Route path="*" element={<NotFound />} />
+          <Route element={<ProtectedRoute />}>
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/events/new" element={<AddEventPage />} />
+            <Route path="/events/:eventId/edit" element={<EditEventPage />} />
+            <Route path="/tickets" element={<UserTicketsPage />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
         </Route>
-      </Route>
-    </Routes>
+      </Routes>
+    </SocketContextProvider>
   );
 }
 
