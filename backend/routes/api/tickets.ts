@@ -11,6 +11,17 @@ const ticketSelect = {
   createdAt: true,
 } satisfies Prisma.TicketSelect;
 
+/**
+ * @openapi
+ *   /tickets/{id}:
+ *     get:
+ *       summary: Gets a single ticket by id.
+ *       responses:
+ *         200:
+ *           description: "returns a ticket object"
+ *         404:
+ *           description: "ticket not found"
+ */
 router.get("/:id", async (req, res) => {
   const ticket = await db.ticket.findUnique({
     where: { id: req.params.id },
@@ -23,11 +34,32 @@ router.get("/:id", async (req, res) => {
   res.json(ticket);
 });
 
+/**
+ * @openapi
+ *   /tickets:
+ *     get:
+ *       summary: Lists tickets for a given event.
+ *       responses:
+ *         200:
+ *           description: "returns an array of ticket objects"
+ *         400:
+ *           description: "eventId query parameter is required"
+ */
 router.get("/", async (req, res) => {
-  const { eventId } = req.query;
+  const { eventId, userId } = req.query;
+
+  if (userId && typeof userId === "string") {
+    const tickets = await db.ticket.findMany({
+      where: { userId },
+      select: ticketSelect,
+      orderBy: { createdAt: "asc" },
+    });
+    res.json(tickets);
+    return;
+  }
 
   if (!eventId || typeof eventId !== "string") {
-    res.status(400).json({ error: "eventId query parameter is required" });
+    res.status(400).json({ error: "eventId or userId query parameter is required" });
     return;
   }
 
@@ -39,6 +71,17 @@ router.get("/", async (req, res) => {
   res.json(tickets);
 });
 
+/**
+ * @openapi
+ *   /tickets:
+ *     post:
+ *       summary: Creates a new ticket.
+ *       responses:
+ *         201:
+ *           description: "returns the created ticket object"
+ *         400:
+ *           description: "missing eventId or invalid eventId/userId reference"
+ */
 router.post("/", async (req, res) => {
   const { eventId, userId } = req.body ?? {};
 
@@ -69,6 +112,49 @@ router.post("/", async (req, res) => {
   }
 });
 
+router.patch("/:id", async (req, res) => {
+  const { userId } = req.body ?? {};
+
+  if (!userId || typeof userId !== "string") {
+    res.status(400).json({ error: "userId is required" });
+    return;
+  }
+
+  const ticket = await db.ticket.findUnique({
+    where: { id: req.params.id },
+    select: ticketSelect,
+  });
+
+  if (!ticket) {
+    res.status(404).json({ error: "Ticket not found" });
+    return;
+  }
+
+  if (ticket.userId !== null) {
+    res.status(409).json({ error: "Ticket is already assigned to another account" });
+    return;
+  }
+
+  const updated = await db.ticket.update({
+    where: { id: req.params.id },
+    data: { userId },
+    select: ticketSelect,
+  });
+
+  res.json(updated);
+});
+
+/**
+ * @openapi
+ *   /tickets/{id}:
+ *     delete:
+ *       summary: Deletes a ticket.
+ *       responses:
+ *         204:
+ *           description: "ticket deleted"
+ *         404:
+ *           description: "ticket not found"
+ */
 router.delete("/:id", async (req, res) => {
   const ticket = await db.ticket.findUnique({
     where: { id: req.params.id },

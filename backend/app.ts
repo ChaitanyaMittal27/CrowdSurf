@@ -31,7 +31,9 @@ if (isDev) {
   );
 }
 
-// app.use(cors());
+app.use(express.json());
+app.use("/api-docs", swaggerUI.serve, swaggerUI.setup(spec));
+app.use("/api", apiRouter);
 app.use(cookieParser());
 app.use(express.json());
 app.use(withJWT); //Makes the JWT payload (if exists) available as req.user in any route.
