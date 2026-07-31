@@ -61,7 +61,7 @@ function splitName(name: string) {
   }
 
   return {
-    firstName: parts[0],
+    firstName: parts[0] ?? null,
     lastName: parts.length > 1 ? parts.slice(1).join(" ") : null,
   };
 }
@@ -128,7 +128,7 @@ router.post("/register", async (req, res) => {
     const refreshToken = await sessions.create(user);
     authCookies.setRefresh(res, refreshToken);
 
-    res.status(201).json(toAuthResponse(user));
+    res.status(201).json({ data: toAuthResponse(user) });
   } catch (err) {
     if (
       err instanceof Prisma.PrismaClientKnownRequestError &&
