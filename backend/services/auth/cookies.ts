@@ -12,8 +12,8 @@ import { SESSION_TTL } from "./sessions.js";
 import jwt from "./jwt.js";
 import { isDev } from "../../app.js";
 
-const JWT_COOKIE_PREFIX = process.env.JWT_COOKIE_PREFIX || "auth-token";
-const REFRESH_COOKIE_PREFIX =
+export const JWT_COOKIE_PREFIX = process.env.JWT_COOKIE_PREFIX || "auth-token";
+export const REFRESH_COOKIE_PREFIX =
   process.env.REFRESH_COOKIE_PREFIX || "__Host_refresh-token";
 const ROOT_DOMAIN = process.env.ROOT_DOMAIN || "localhost";
 
@@ -35,6 +35,21 @@ const helpers = {
       path: "/api/auth/refresh", //cookie will only be sent on req to this endpoint
       secure: isDev ? false : true,
       maxAge: SESSION_TTL * 1000,
+    });
+  },
+  clear: (res: Response) => {
+    res.clearCookie(JWT_COOKIE_PREFIX, {
+      httpOnly: true,
+      sameSite: "strict",
+      path: "/",
+      domain: isDev ? undefined : ROOT_DOMAIN,
+      secure: isDev ? false : true,
+    });
+    res.clearCookie(REFRESH_COOKIE_PREFIX, {
+      httpOnly: true,
+      sameSite: "strict",
+      path: "/api/auth/refresh",
+      secure: isDev ? false : true,
     });
   },
   /**

@@ -21,6 +21,7 @@ export const createEventSchema = Joi.object({
   joinMethods: Joi.array()
     .items(Joi.string().valid(...JOIN_METHODS))
     .optional(),
+  inviteCode: Joi.string().max(20).optional(),
 });
 
 // All fields optional for a partial update, but at least one must be present.
@@ -40,6 +41,7 @@ export const patchEventSchema = createEventSchema
       "endTime",
       "privacyLevel",
       "joinMethods",
+      "inviteCode"
     ],
     (schema) => schema.optional(),
   )

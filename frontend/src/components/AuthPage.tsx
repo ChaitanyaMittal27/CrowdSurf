@@ -196,7 +196,13 @@ function AuthPage() {
         )}
 
         <div className="seed-note">
-          <strong>Seed login:</strong> <span>`johndoe123 / password123`</span> if the database has been seeded.
+          <strong>Seed logins:</strong>
+          <br />
+          <span>User: johndoe123 / password123</span>
+          <br />
+          <span>Organizer: coachella / password123</span>
+          <br />
+          <span>Admin: admin / password123</span>
         </div>
       </section>
     </div>

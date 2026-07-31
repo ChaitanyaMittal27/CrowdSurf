@@ -1,7 +1,12 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { requestJson } from "../lib/api";
 import {
-  AUTH_STORAGE_KEY,
   type AuthResponse,
   type LoginFormValues,
   type RegisterFormValues,
@@ -12,66 +17,62 @@ type AuthContextValue = {
   login: (values: LoginFormValues) => Promise<void>;
   register: (values: RegisterFormValues) => Promise<void>;
   logout: () => void;
+  isLoading: boolean;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function readStoredSession(): AuthResponse | null {
-  const rawSession = window.localStorage.getItem(AUTH_STORAGE_KEY);
-  if (!rawSession) {
-    return null;
-  }
-  try {
-    const parsed = JSON.parse(rawSession) as Partial<AuthResponse>;
-    if (
-      parsed &&
-      typeof parsed.token === "string" &&
-      parsed.user &&
-      typeof parsed.user.id === "string"
-    ) {
-      return parsed as AuthResponse;
-    }
-  } catch {
-    window.localStorage.removeItem(AUTH_STORAGE_KEY);
-  }
-  return null;
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<AuthResponse | null>(() =>
-    readStoredSession(),
-  );
+  const [session, setSession] = useState<AuthResponse | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  function saveSession(nextSession: AuthResponse) {
-    window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(nextSession));
-    setSession(nextSession);
-  }
+  useEffect(() => {
+    let isCancelled = false;
+
+    async function restoreSession() {
+      try {
+        const currentSession =
+          await requestJson<AuthResponse>("/api/auth/me");
+        if (!isCancelled) setSession(currentSession);
+      } catch {
+        if (!isCancelled) setSession(null);
+      } finally {
+        if (!isCancelled) setIsLoading(false);
+      }
+    }
+
+    void restoreSession();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
 
   async function login(values: LoginFormValues) {
     const res = await requestJson<{ data: AuthResponse }>("/api/auth/login", {
       method: "POST",
       body: JSON.stringify(values),
-      credentials: "include",
     });
-    saveSession(res.data);
+    setSession(res.data);
   }
 
   async function register(values: RegisterFormValues) {
     const res = await requestJson<{ data: AuthResponse }>("/api/auth/register", {
       method: "POST",
       body: JSON.stringify(values),
-      credentials: "include",
     });
-    saveSession(res.data);
+    setSession(res.data);
   }
 
   function logout() {
-    window.localStorage.removeItem(AUTH_STORAGE_KEY);
     setSession(null);
+    void requestJson("/api/auth/logout", { method: "POST" }).catch(() => {});
   }
 
   return (
-    <AuthContext.Provider value={{ session, login, register, logout }}>
+    <AuthContext.Provider
+      value={{ session, login, register, logout, isLoading }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { useAuth } from "../context/AuthContext";
 import { requestJson } from "../lib/api";
 
 interface EditEventFormValues {
@@ -24,6 +25,8 @@ function toDateTimeLocal(iso: string) {
 function EditEventPage() {
   const { eventId } = useParams();
   const navigate = useNavigate();
+  const { session } = useAuth();
+  const returnPath = session?.user.role === "ADMIN" ? "/admin" : "/dashboard";
 
   const [form, setForm] = useState<EditEventFormValues | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -83,7 +86,7 @@ function EditEventPage() {
     setIsDeleting(true);
     try {
       await requestJson(`/api/events/${eventId}`, { method: "DELETE" });
-      navigate("/dashboard");
+      navigate(returnPath);
     } catch (err) {
       setSubmitError(
         err instanceof Error ? err.message : "Unable to delete event.",
@@ -113,7 +116,9 @@ function EditEventPage() {
         ),
       );
 
-    void loadTickets();
+    requestJson<Ticket[]>(`/api/tickets?eventId=${eventId}`)
+      .then(setTickets)
+      .catch(() => {});
   }, [eventId]);
 
   async function handleSubmit() {
@@ -137,7 +142,7 @@ function EditEventPage() {
           endTime: form.endTime,
         }),
       });
-      navigate("/dashboard");
+      navigate(returnPath);
     } catch (err) {
       setSubmitError(
         err instanceof Error ? err.message : "Unable to update event.",
@@ -150,7 +155,7 @@ function EditEventPage() {
   return (
     <div className="page-shell">
       <section className="auth-card">
-        <Link to="/dashboard" className="back-link">
+        <Link to={returnPath} className="back-link">
           &larr; Back to dashboard
         </Link>
         <h1 className="brand">Edit Event</h1>
